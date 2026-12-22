@@ -125,7 +125,10 @@ O app é publicado pelo **Railway** (projeto `casamento`, serviço `app`,
 tipo Website) **a cada push** na branch `claude/wedding-planning-pwa-enalk1`
 — por isso só entra na branch trabalho terminado, com
 `node scripts/subir-versao.mjs` rodado e os testes de `testes/` passando.
-O `_headers` da raiz vale lá também. O Cloudflare
+O `_headers` da raiz vale lá também. **Nenhum arquivo de 0 bytes no
+repositório**: um arquivo vazio deixa o envio do release do Website num
+laço infinito, sem mensagem de erro (aconteceu com `test-criar3.mjs`).
+O Cloudflare
 (`casamento.darienzoxd.workers.dev`, zip em *Upload assets*) fica de
 reserva. Detalhes em `PUBLICAR.md`.
 
