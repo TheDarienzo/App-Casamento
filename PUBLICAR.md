@@ -50,8 +50,14 @@ dos dois são somadas, sem perder nada.
 - O endereço da API está fixado em `js/app.js` (`API_BASE`), em
   `convite/convite.js` e na CSP do `_headers`.
 - Os endereços autorizados a chamar a API ficam em
-  `configuracao.origens_permitidas`, no Supabase. Endereço fora da lista
-  abre a página mas não sincroniza.
+  `configuracao.origens_permitidas`, no Postgres do Railway. Endereço fora
+  da lista abre a página mas não sincroniza.
+- Variáveis do serviço `api` (painel do Railway → `api` → Variables):
+  `DATABASE_URL` (referência ao Postgres), `PORT`, `ADMIN_TOKEN`,
+  `TURNSTILE_SECRET_KEY` (segredo do widget Turnstile), `BREVO_API_KEY` e
+  `MAIL_FROM` (chave e remetente do Brevo para o "esqueci minha senha"),
+  `MAIL_FROM_NAME` e `APP_URL` (endereço que vai no link do e-mail).
+  Segredo novo entra ali, direto no painel — nunca no repositório.
 
 > O Supabase (projeto `App-Casamento`) hospedou banco e API até 22/12/2026.
 > Os dados foram trazidos para o Railway; ele fica congelado por um tempo,

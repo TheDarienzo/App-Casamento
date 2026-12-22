@@ -40,6 +40,7 @@
   </div>
 
   <div class="login-screen" id="login-screen" hidden>
+    <div class="login-fundo" aria-hidden="true"><span class="login-anel login-anel-a"></span><span class="login-anel login-anel-b"></span></div>
     <div class="login-card">
       <svg class="login-aneis" viewBox="0 0 512 512" width="72" height="72" aria-hidden="true">
         <circle cx="216" cy="280" r="104" fill="none" stroke="#d4b46a" stroke-width="22"/>
@@ -49,27 +50,81 @@
       <h1>Nosso Casamento</h1>
       <p class="login-sub">Planejem o grande dia, juntos</p>
 
-      <div class="login-tabs" role="tablist">
-        <button type="button" class="login-tab is-active" data-aba="entrar">Entrar</button>
-        <button type="button" class="login-tab" data-aba="criar">Criar conta</button>
+      <div class="login-tabs" role="tablist" id="login-tabs">
+        <span class="login-tab-marcador" aria-hidden="true"></span>
+        <button type="button" class="login-tab is-active" data-aba="entrar" role="tab" aria-selected="true">Entrar</button>
+        <button type="button" class="login-tab" data-aba="criar" role="tab" aria-selected="false">Criar conta</button>
       </div>
 
-      <form id="form-login" class="login-form is-active">
-        <input type="text" id="login-usuario" placeholder="Usuário" autocomplete="username" autocapitalize="none" required maxlength="40">
-        <input type="password" id="login-senha" placeholder="Senha" autocomplete="current-password" required maxlength="60">
-        <button type="submit" class="btn-primary btn-block" id="btn-entrar">Entrar</button>
-        <p class="login-erro" id="login-erro" role="alert"></p>
-      </form>
+      <div class="login-paineis">
+        <form id="form-login" class="login-form is-active" data-painel="entrar">
+          <div class="campo"><label for="login-usuario">Usuário</label>
+            <input type="text" id="login-usuario" autocomplete="username" autocapitalize="none" required maxlength="40">
+          </div>
+          <div class="campo campo-senha"><label for="login-senha">Senha</label>
+            <input type="password" id="login-senha" autocomplete="current-password" required maxlength="60">
+            <button type="button" class="ver-senha" aria-label="Mostrar senha" title="Mostrar senha"></button>
+          </div>
+          <div class="turnstile" data-turnstile="entrar"></div>
+          <button type="submit" class="btn-primary btn-block btn-login" id="btn-entrar"><span>Entrar</span></button>
+          <p class="login-erro" id="login-erro" role="alert"></p>
+          <button type="button" class="login-link" data-painel-ir="recuperar">Esqueci minha senha</button>
+        </form>
 
-      <form id="form-criar" class="login-form" hidden>
-        <input type="text" id="criar-usuario" placeholder="Escolha um usuário" autocomplete="username" autocapitalize="none" required maxlength="40">
-        <input type="password" id="criar-senha" placeholder="Crie uma senha (mín. 8)" autocomplete="new-password" required minlength="8" maxlength="60">
-        <input type="password" id="criar-senha2" placeholder="Repita a senha" autocomplete="new-password" required minlength="8" maxlength="60">
-        <input type="text" id="criar-codigo" placeholder="Código do casal (opcional)" autocapitalize="none" maxlength="40">
-        <p class="login-dica">Deixe o código vazio para começar um casamento do zero. Para ver as mesmas listas do seu par, peça o <b>código do casal</b> dele(a) — fica em Configurações › Conta — e cole aqui.</p>
-        <button type="submit" class="btn-primary btn-block" id="btn-criar">Criar conta</button>
-        <p class="login-erro" id="criar-erro" role="alert"></p>
-      </form>
+        <form id="form-criar" class="login-form" data-painel="criar" hidden>
+          <div class="campo"><label for="criar-usuario">Usuário</label>
+            <input type="text" id="criar-usuario" autocomplete="username" autocapitalize="none" required maxlength="40" placeholder="como você quer entrar">
+          </div>
+          <div class="campo"><label for="criar-email">E-mail <em>para recuperar a senha</em></label>
+            <input type="email" id="criar-email" autocomplete="email" autocapitalize="none" maxlength="120" placeholder="voce@email.com">
+          </div>
+          <div class="campo campo-senha"><label for="criar-senha">Senha <em>mín. 8 caracteres</em></label>
+            <input type="password" id="criar-senha" autocomplete="new-password" required minlength="8" maxlength="60">
+            <button type="button" class="ver-senha" aria-label="Mostrar senha" title="Mostrar senha"></button>
+          </div>
+          <div class="campo"><label for="criar-senha2">Repita a senha</label>
+            <input type="password" id="criar-senha2" autocomplete="new-password" required minlength="8" maxlength="60">
+          </div>
+          <div class="campo"><label for="criar-codigo">Código do casal <em>opcional</em></label>
+            <input type="text" id="criar-codigo" autocapitalize="none" maxlength="40" placeholder="cole o código do seu par">
+          </div>
+          <p class="login-dica">Deixe o código vazio para começar um casamento do zero. Para ver as mesmas listas do seu par, peça o <b>código do casal</b> dele(a) — fica em Configurações › Conta.</p>
+          <div class="turnstile" data-turnstile="criar"></div>
+          <button type="submit" class="btn-primary btn-block btn-login" id="btn-criar"><span>Criar conta</span></button>
+          <p class="login-erro" id="criar-erro" role="alert"></p>
+        </form>
+
+        <form id="form-recuperar" class="login-form" data-painel="recuperar" hidden>
+          <h2 class="login-titulo">Esqueci minha senha</h2>
+          <p class="login-texto">Digite seu usuário ou e-mail. Se a conta tiver um e-mail cadastrado, mandamos um link para criar uma senha nova — vale por 1 hora.</p>
+          <div class="campo"><label for="recuperar-id">Usuário ou e-mail</label>
+            <input type="text" id="recuperar-id" autocomplete="username" autocapitalize="none" required maxlength="120">
+          </div>
+          <div class="turnstile" data-turnstile="recuperar"></div>
+          <button type="submit" class="btn-primary btn-block btn-login" id="btn-recuperar"><span>Enviar link</span></button>
+          <p class="login-erro" id="recuperar-erro" role="alert"></p>
+          <p class="login-ok" id="recuperar-ok" hidden>📬 Se existir uma conta com esse usuário ou e-mail, o link já está a caminho. Confira também a caixa de spam.</p>
+          <button type="button" class="login-link" data-painel-ir="entrar">Voltar para entrar</button>
+        </form>
+
+        <form id="form-redefinir" class="login-form" data-painel="redefinir" hidden>
+          <h2 class="login-titulo">Criar senha nova</h2>
+          <p class="login-texto">Escolha a senha nova da sua conta. Ao salvar, os outros aparelhos precisam entrar de novo.</p>
+          <div class="campo campo-senha"><label for="redefinir-senha">Senha nova <em>mín. 8 caracteres</em></label>
+            <input type="password" id="redefinir-senha" autocomplete="new-password" required minlength="8" maxlength="60">
+            <button type="button" class="ver-senha" aria-label="Mostrar senha" title="Mostrar senha"></button>
+          </div>
+          <div class="campo"><label for="redefinir-senha2">Repita a senha nova</label>
+            <input type="password" id="redefinir-senha2" autocomplete="new-password" required minlength="8" maxlength="60">
+          </div>
+          <div class="turnstile" data-turnstile="redefinir"></div>
+          <button type="submit" class="btn-primary btn-block btn-login" id="btn-redefinir"><span>Salvar senha nova</span></button>
+          <p class="login-erro" id="redefinir-erro" role="alert"></p>
+          <button type="button" class="login-link" data-painel-ir="entrar">Voltar para entrar</button>
+        </form>
+      </div>
+
+      <p class="login-rodape">🔒 Senha guardada com bcrypt · bloqueio após tentativas erradas · sessão assinada que vence sozinha</p>
     </div>
   </div>
 
@@ -487,6 +542,13 @@
           <input type="text" id="conta-codigo" readonly>
           <button class="btn-secondary btn-estreito" id="btn-copiar-codigo" type="button">Copiar</button>
         </div>
+
+        <p class="card-text card-text-meio">E-mail de recuperação — é para ele que vai o link de "esqueci minha senha":</p>
+        <div class="form-row">
+          <input type="email" id="conta-email" placeholder="voce@email.com" autocomplete="email" autocapitalize="none" maxlength="120">
+          <button class="btn-secondary btn-estreito" id="btn-salvar-email" type="button">Salvar</button>
+        </div>
+        <p class="login-erro" id="conta-email-erro" role="alert"></p>
 
         <details class="juntar-box" id="juntar-box">
           <summary>Juntar minha conta à do meu par</summary>

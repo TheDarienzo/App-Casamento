@@ -3,10 +3,11 @@
 #
 # A regra principal é a CSP: o navegador só executa e carrega o que estiver
 # listado aqui. Como o app não tem script nem estilo escrito dentro do HTML,
-# dá para ser estrito de verdade, sem 'unsafe-inline' no script.
+# dá para ser estrito de verdade, sem 'unsafe-inline' no script. O
+# challenges.cloudflare.com é o Turnstile da tela de login.
 
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api-production-43ecdcb3.up.railway.app; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api-production-43ecdcb3.up.railway.app; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

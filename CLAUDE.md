@@ -103,9 +103,13 @@ estado e a base — só os cadastros que este aparelho mudou.
   abrir, resposta durante edição, edição sem conexão),
   `teste-todas-as-telas.mjs` (uma alteração em cada lista, config e convite,
   nos dois sentidos) e `teste-tempo-real.mjs` (app + API local de verdade).
+  `teste-login.mjs` (criar conta com e-mail, sair, esqueci minha senha,
+  link de recuperação, senha nova — contra a API local com `MAIL_DEBUG=1`).
   Todos têm de passar antes de publicar. Para a API local: Postgres em
   `127.0.0.1:5499` (initdb como usuário não-root) e
-  `DATABASE_URL=postgresql://postgres@127.0.0.1:5499/casamento PORT=8125 node api/servidor.js`.
+  `DATABASE_URL=postgresql://postgres@127.0.0.1:5499/casamento PORT=8125 MAIL_DEBUG=1 node api/servidor.js`;
+  no banco local, `configuracao.origens_permitidas` precisa conter
+  `http://localhost:8123` (senão o navegador do teste recebe erro de CORS).
 
 ## Aplicativo
 
@@ -126,6 +130,36 @@ estado e a base — só os cadastros que este aparelho mudou.
 - Visual: marfim, verde-oliva, dourado e rosa-chá, cantos arredondados e
   sombras suaves — Fraunces nos títulos e números, Karla no texto. Nada de
   textura de aquarela nem fonte manuscrita (testado e rejeitado).
+
+## Login, Turnstile e recuperação de senha
+
+- Tela de entrada em `index.html` (`#login-screen`), com quatro painéis:
+  `entrar`, `criar`, `recuperar` (esqueci minha senha) e `redefinir`
+  (senha nova). Troca de painel e entrar/sair usam `comTransicao`
+  (`painel` e `login`, CSS em "Transições de tela").
+- **Turnstile (Cloudflare)** nas quatro operações sem sessão (`login`,
+  `criar_conta`, `pedir_recuperacao`, `redefinir_senha`): o app manda o
+  token em `turnstile`; a `api` confere em `siteverify` quando a variável
+  `TURNSTILE_SECRET_KEY` existe (sem ela, não confere — é o caso dos
+  testes). A chave pública (`TURNSTILE_SITEKEY` em `js/app.js`) vale para
+  `casamento.rayanestore.com.br` e `app-production-….up.railway.app`; o
+  script só é carregado quando a tela de entrada aparece, nunca em
+  `localhost`. A CSP do `_headers` libera `challenges.cloudflare.com` em
+  `script-src` e `frame-src`.
+- **E-mail de recuperação**: coluna `usuarios.email` (única), pedida ao
+  criar a conta e editável em Configurações › Conta (`minha_conta` /
+  `definir_email`). `pedir_recuperacao` responde `{ok:true}` sempre (não
+  revela se a conta existe), grava só o hash do código em
+  `recuperacoes_senha` (1 h, uso único, limites por conta e por origem) e
+  manda o link `APP_URL/#recuperar=<código>` pelo **Brevo** (API
+  transacional, chave própria deste projeto — nunca a de outro sistema).
+  `redefinir_senha` troca a senha e derruba todas as sessões.
+- Variáveis do serviço `api` no Railway: `DATABASE_URL`, `PORT`,
+  `ADMIN_TOKEN`, `TURNSTILE_SECRET_KEY`, `BREVO_API_KEY`, `MAIL_FROM`
+  (remetente validado no Brevo), `MAIL_FROM_NAME`, `APP_URL`. Sem
+  `BREVO_API_KEY`/`MAIL_FROM`, o "esqueci minha senha" responde 503 com
+  aviso na tela; o resto do app não depende delas. Segredos nunca entram
+  no repositório nem no chat: vão direto nas variáveis do Railway.
 
 ## Página do convite (`convite/`)
 

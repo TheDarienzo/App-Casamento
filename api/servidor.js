@@ -22,6 +22,16 @@ import pg from "pg";
 const PORTA = Number(process.env.PORT) || 8125;
 const DATABASE_URL = process.env.DATABASE_URL;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
+// Turnstile (Cloudflare): com a chave secreta definida, login, criação de
+// conta e recuperação de senha exigem o desafio; sem ela, passam direto.
+const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || "";
+// E-mail transacional pelo Brevo (plano grátis): só para o link de senha.
+const BREVO_API_KEY = process.env.BREVO_API_KEY || "";
+const MAIL_FROM = process.env.MAIL_FROM || "";
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "Nosso Casamento";
+const APP_URL = (process.env.APP_URL || "https://casamento.rayanestore.com.br").replace(/\/$/, "");
+// MAIL_DEBUG=1 (só em testes): devolve o link na resposta em vez de enviar
+const MAIL_DEBUG = process.env.MAIL_DEBUG === "1";
 const ESTADO_MAX_BYTES = 512_000;
 const IMPORTACAO_MAX_BYTES = 30_000_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -127,6 +137,68 @@ function origemResumida(req) {
 async function membros(casal) {
   const lista = await rpc("membros_do_casal", casal);
   return Array.isArray(lista) ? lista : [];
+}
+
+// ---------- Turnstile e e-mail ----------
+
+async function turnstileOk(token, ip) {
+  if (!TURNSTILE_SECRET_KEY) return true;
+  if (!token || typeof token !== "string") return false;
+  try {
+    const corpo = new URLSearchParams({ secret: TURNSTILE_SECRET_KEY, response: token.slice(0, 4096) });
+    if (ip) corpo.set("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: corpo });
+    const j = await r.json();
+    return j.success === true;
+  } catch (e) {
+    console.error("turnstile:", e.message);
+    return false;
+  }
+}
+
+function ipDe(req) {
+  return String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "").split(",")[0].trim();
+}
+
+const escaparHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function enviarEmail(para, assunto, html, texto) {
+  if (!BREVO_API_KEY || !MAIL_FROM) throw Object.assign(new Error("envio de e-mail não configurado"), { status: 503 });
+  const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": BREVO_API_KEY, accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify({
+      sender: { name: MAIL_FROM_NAME, email: MAIL_FROM },
+      to: [{ email: para }],
+      subject: assunto,
+      htmlContent: html,
+      textContent: texto,
+    }),
+  });
+  if (!r.ok) {
+    const detalhe = await r.text().catch(() => "");
+    throw Object.assign(new Error("Brevo " + r.status + ": " + detalhe.slice(0, 200)), { status: 502 });
+  }
+}
+
+function emailRecuperacao(usuario, link) {
+  const u = escaparHtml(usuario);
+  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f7f2e9;font-family:Georgia,'Times New Roman',serif;color:#2f3a2a">
+  <div style="max-width:480px;margin:0 auto;padding:36px 20px">
+    <div style="background:#fffdf8;border:1px solid rgba(179,137,46,.25);border-radius:20px;padding:30px 26px;text-align:center">
+      <div style="font-size:30px;line-height:1">💍</div>
+      <h1 style="font-weight:500;font-size:22px;margin:12px 0 6px">Nosso Casamento</h1>
+      <p style="font-family:'Segoe UI',Tahoma,sans-serif;color:#5d6653;font-size:15px;line-height:1.5;margin:0 0 20px">
+        Olá, <b>${u}</b>. Recebemos um pedido para criar uma senha nova. O link vale por <b>1 hora</b> e só funciona uma vez.
+      </p>
+      <a href="${link}" style="display:inline-block;background:#2f3a2a;color:#f7f2e9;text-decoration:none;font-family:'Segoe UI',Tahoma,sans-serif;font-weight:700;padding:14px 26px;border-radius:999px">Criar senha nova</a>
+      <p style="font-family:'Segoe UI',Tahoma,sans-serif;color:#8b917f;font-size:12px;line-height:1.5;margin:22px 0 0">
+        Se não foi você, ignore este e-mail: a senha continua a mesma.<br>Se o botão não abrir, copie o endereço:<br><span style="word-break:break-all">${link}</span>
+      </p>
+    </div>
+  </div></body></html>`;
+  const texto = `Olá, ${usuario}. Recebemos um pedido para criar uma senha nova no Nosso Casamento.\nO link vale por 1 hora e só funciona uma vez:\n${link}\n\nSe não foi você, ignore este e-mail.`;
+  return { html, texto };
 }
 
 // Aceita o bilhete assinado; e, durante a transição, o código do casal antigo.
@@ -385,25 +457,31 @@ async function tratar(req, res) {
   try {
     if (op === "login") {
       if (!usuario || !senha) return json({ erro: "informe usuário e senha" }, 400);
+      if (!(await turnstileOk(corpo.turnstile, ipDe(req)))) return json({ erro: "confirme que você não é um robô" }, 403);
       const r = await rpc("login_usuario", usuario, senha, origemResumida(req));
       if (r?.erro === "muitas_tentativas") {
         const min = Math.ceil(Number(r.espera ?? 0) / 60);
         return json({ erro: `muitas tentativas; espere ${min} minuto${min === 1 ? "" : "s"}`, espera: r.espera }, 429);
       }
       if (r?.erro) return json({ erro: "usuário ou senha incorretos" }, 401);
-      return json({ ...r, membros: await membros(String(r.casal)) });
+      const conta = await rpc("minha_conta", String(r.usuario));
+      return json({ ...r, email: conta?.email || "", membros: await membros(String(r.casal)) });
     }
 
     if (op === "criar_conta") {
       const casalRaw = corpo.casal ? String(corpo.casal).trim() : null;
+      const email = String(corpo.email ?? "").trim().slice(0, 120);
       if (!usuario || !senha) return json({ erro: "informe usuário e senha" }, 400);
       if (casalRaw && !UUID_RE.test(casalRaw)) return json({ erro: "código do casal inválido" }, 400);
+      if (!(await turnstileOk(corpo.turnstile, ipDe(req)))) return json({ erro: "confirme que você não é um robô" }, 403);
       let casal;
       try {
-        casal = await rpc("criar_conta", usuario, senha, casalRaw);
+        casal = await rpc("criar_conta", usuario, senha, casalRaw, email);
       } catch (e) {
         const m = e.message || "";
         if (m.includes("usuario_existe")) return json({ erro: "esse usuário já existe" }, 409);
+        if (m.includes("email_existe")) return json({ erro: "esse e-mail já está em outra conta" }, 409);
+        if (m.includes("email_invalido")) return json({ erro: "e-mail inválido" }, 400);
         if (m.includes("usuario_curto")) return json({ erro: "o usuário precisa ter ao menos 3 letras" }, 400);
         if (m.includes("senha_curta")) return json({ erro: "a senha precisa ter ao menos 8 caracteres" }, 400);
         if (m.includes("casal_invalido")) return json({ erro: "código do casal não encontrado" }, 404);
@@ -433,6 +511,38 @@ async function tratar(req, res) {
       if (r?.erro === "muitas_tentativas") return json({ erro: "muitas tentativas; espere alguns minutos" }, 429);
       if (r?.erro) return json({ erro: "senha atual incorreta" }, 401);
       return json(r);
+    }
+
+    // ---------- recuperação de senha (sem sessão) ----------
+
+    if (op === "pedir_recuperacao") {
+      const ident = String(corpo.identificacao ?? "").trim().slice(0, 120);
+      if (!ident) return json({ erro: "informe seu usuário ou e-mail" }, 400);
+      if (!(await turnstileOk(corpo.turnstile, ipDe(req)))) return json({ erro: "confirme que você não é um robô" }, 403);
+      const r = await rpc("pedir_recuperacao", ident, origemResumida(req));
+      if (r?.erro === "muitas_tentativas") return json({ erro: "muitos pedidos; tente de novo em uma hora" }, 429);
+      // sem conta ou sem e-mail: a resposta é a mesma, para não revelar nada
+      if (!r?.token) return json({ ok: true });
+      const link = `${APP_URL}/#recuperar=${r.token}`;
+      if (MAIL_DEBUG) return json({ ok: true, linkDebug: link });
+      try {
+        const { html, texto } = emailRecuperacao(r.usuario, link);
+        await enviarEmail(r.email, "Criar senha nova — Nosso Casamento", html, texto);
+      } catch (e) {
+        console.error("e-mail de recuperação:", e.message);
+        return json({ erro: e.status === 503 ? "o envio de e-mail ainda não está configurado" : "não foi possível enviar o e-mail agora" }, e.status || 502);
+      }
+      return json({ ok: true });
+    }
+
+    if (op === "redefinir_senha") {
+      const tokenRec = String(corpo.codigo ?? "").trim();
+      const nova = String(corpo.nova ?? "");
+      if (!(await turnstileOk(corpo.turnstile, ipDe(req)))) return json({ erro: "confirme que você não é um robô" }, 403);
+      const r = await rpc("redefinir_senha", tokenRec, nova);
+      if (r?.erro === "senha_curta") return json({ erro: "a senha precisa ter ao menos 8 caracteres" }, 400);
+      if (r?.erro) return json({ erro: "este link não vale mais; peça outro" }, 410);
+      return json({ ok: true, usuario: r.usuario });
     }
 
     // ---------- página do convite ----------
@@ -478,6 +588,20 @@ async function tratar(req, res) {
     const renovado = sess.token ? { token: sess.token } : {};
 
     if (op === "membros") return json({ membros: await membros(sess.casal), ...renovado });
+
+    if (op === "minha_conta") {
+      const conta = sess.usuario ? await rpc("minha_conta", sess.usuario) : null;
+      return json({ usuario: sess.usuario, email: conta?.email || "", ...renovado });
+    }
+
+    if (op === "definir_email") {
+      if (!sess.usuario) return json({ erro: "entre de novo para continuar" }, 401);
+      const r = await rpc("definir_email", sess.usuario, String(corpo.email ?? "").trim().slice(0, 120));
+      if (r?.erro === "email_invalido") return json({ erro: "e-mail inválido" }, 400);
+      if (r?.erro === "email_existe") return json({ erro: "esse e-mail já está em outra conta" }, 409);
+      if (r?.erro) return json({ erro: "não foi possível salvar" }, 400);
+      return json({ ok: true, email: r.email, ...renovado });
+    }
 
     if (op === "sair_de_todos") {
       await rpc("revogar_sessoes", sess.casal);

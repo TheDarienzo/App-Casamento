@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const VERSAO_APP = "33";
+  const VERSAO_APP = "34";
   const STORAGE_KEY = "nosso-casamento-v1";
   const CASAL_KEY = "nosso-casamento-casal";
   // bilhete de sessão assinado pelo servidor (substitui guardar o código do casal)
@@ -2060,26 +2060,184 @@
   let usuarioLogado = "";
   try { usuarioLogado = localStorage.getItem(LOGIN_KEY) || ""; } catch {}
 
-  function renderLogin() {
-    // só entra no app quem tem usuário E sessão válida: antes a sessão era
-    // o código do casal, que nunca vencia; agora ela pode cair sozinha.
-    $("#login-screen").hidden = Boolean(usuarioLogado && (token || casal));
+  // Link de "esqueci minha senha": o app abre em /#recuperar=<código>. O
+  // código sai da barra de endereço na hora, para não ficar no histórico.
+  let codigoRecuperacao = "";
+  if (location.hash.startsWith("#recuperar=")) {
+    try { codigoRecuperacao = decodeURIComponent(location.hash.slice("#recuperar=".length)).trim(); } catch {}
+    history.replaceState(null, "", location.pathname + location.search);
   }
 
-  // alterna entre as abas "Entrar" e "Criar conta"
-  $$(".login-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const aba = tab.dataset.aba;
-      $$(".login-tab").forEach((t) => t.classList.toggle("is-active", t === tab));
-      const entrar = aba === "entrar";
-      $("#form-login").classList.toggle("is-active", entrar);
-      $("#form-login").hidden = !entrar;
-      $("#form-criar").classList.toggle("is-active", !entrar);
-      $("#form-criar").hidden = entrar;
-      $("#login-erro").textContent = "";
-      $("#criar-erro").textContent = "";
+  const telaLogin = $("#login-screen");
+  const primeiraMaiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  // Mensagem para a pessoa a partir do erro da API (o servidor já responde
+  // em português, em minúsculas e sem ponto).
+  function mensagemDeErro(err, padrao) {
+    if (err && err.status === 403) return "Não deu para confirmar que você não é um robô. Tente de novo.";
+    if (err && err.aviso) return primeiraMaiuscula(String(err.aviso)) + ".";
+    if (err && err.status === 401) return "Usuário ou senha incorretos.";
+    return padrao;
+  }
+
+  // Botão em estado "carregando" enquanto a promessa não termina.
+  async function comCarregando(btn, fn) {
+    btn.disabled = true;
+    btn.classList.add("is-carregando");
+    try {
+      return await fn();
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove("is-carregando");
+    }
+  }
+
+  // A tela de entrada aparece quando não há sessão — ou quando a pessoa
+  // chegou por um link de recuperação, mesmo já logada neste aparelho.
+  // Entrar e sair usam a transição "login" (a tela se dissolve sobre o app).
+  function renderLogin(tipo = "login") {
+    const mostrar = Boolean(codigoRecuperacao) || !(usuarioLogado && (token || casal));
+    if (telaLogin.hidden === !mostrar) return;
+    comTransicao(tipo, () => {
+      telaLogin.hidden = !mostrar;
+      if (mostrar) mostrarPainel(codigoRecuperacao ? "redefinir" : "entrar", "nenhum");
+    });
+  }
+
+  /* painéis: entrar · criar · recuperar · redefinir */
+
+  const PAINEIS = ["entrar", "criar", "recuperar", "redefinir"];
+  let painelAtual = "";
+
+  function mostrarPainel(nome, tipo = "painel") {
+    if (!PAINEIS.includes(nome) || nome === painelAtual) return;
+    painelAtual = nome;
+    comTransicao(tipo, () => {
+      $$("#login-screen .login-form").forEach((f) => {
+        const ativo = f.dataset.painel === nome;
+        f.hidden = !ativo;
+        f.classList.toggle("is-active", ativo);
+      });
+      const abas = $("#login-tabs");
+      abas.hidden = !(nome === "entrar" || nome === "criar");
+      abas.classList.toggle("is-criar", nome === "criar");
+      $$(".login-tab").forEach((t) => {
+        const ativo = t.dataset.aba === nome;
+        t.classList.toggle("is-active", ativo);
+        t.setAttribute("aria-selected", String(ativo));
+      });
+      $$("#login-screen .login-erro").forEach((p) => (p.textContent = ""));
+      $("#recuperar-ok").hidden = true;
+      // o widget do Turnstile é montado com o painel já visível (precisa da largura)
+      montarTurnstile(nome);
+    });
+  }
+
+  $$(".login-tab").forEach((tab) => tab.addEventListener("click", () => mostrarPainel(tab.dataset.aba)));
+  $$("[data-painel-ir]").forEach((btn) => btn.addEventListener("click", () => mostrarPainel(btn.dataset.painelIr)));
+
+  // mostrar / ocultar senha
+  $$(".ver-senha").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const campo = btn.parentElement.querySelector("input");
+      const mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      btn.classList.toggle("is-visivel", mostrar);
+      btn.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+      campo.focus({ preventScroll: true });
     });
   });
+
+  /* ---------- Turnstile (Cloudflare): prova de que não é robô ----------
+   *
+   * O script só é carregado quando a tela de entrada aparece, e nunca em
+   * localhost (testes). Cada painel tem o seu widget, montado quando o
+   * painel abre; o token vai no corpo do pedido e é trocado a cada uso.
+   * Sem o widget (script que não carregou), o pedido vai sem token e o
+   * servidor decide — em produção ele recusa e a mensagem aparece.
+   */
+  const TURNSTILE_SITEKEY = "0x4AAAAAAG84QJ1GOt0ChWQx";
+  const turnstileAtivo = Boolean(TURNSTILE_SITEKEY) && !["localhost", "127.0.0.1"].includes(location.hostname);
+  const widgetsTurnstile = new Map(); // painel → id do widget
+  const tokensTurnstile = new Map(); // painel → token pronto para usar
+  const esperandoTurnstile = new Map(); // painel → quem espera o token
+  let turnstilePronto = false;
+  let turnstileFalhou = false;
+  let scriptTurnstile = null;
+
+  window.aoCarregarTurnstile = () => {
+    turnstilePronto = true;
+    if (painelAtual && !telaLogin.hidden) montarTurnstile(painelAtual);
+  };
+
+  function carregarTurnstile() {
+    if (!turnstileAtivo || scriptTurnstile || turnstilePronto) return;
+    scriptTurnstile = document.createElement("script");
+    scriptTurnstile.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=aoCarregarTurnstile";
+    scriptTurnstile.async = true;
+    scriptTurnstile.onerror = () => {
+      turnstileFalhou = true;
+      scriptTurnstile = null;
+      $$("#login-screen .turnstile").forEach((c) => {
+        if (!c.firstChild) c.innerHTML = '<span class="turnstile-aviso">A verificação de segurança não carregou. Confira a internet e recarregue a página.</span>';
+      });
+    };
+    document.head.appendChild(scriptTurnstile);
+  }
+
+  function montarTurnstile(painel) {
+    if (!turnstileAtivo) return;
+    if (!turnstilePronto || !window.turnstile) { carregarTurnstile(); return; }
+    if (widgetsTurnstile.has(painel)) return;
+    const caixa = $(`#login-screen .turnstile[data-turnstile="${painel}"]`);
+    if (!caixa) return;
+    caixa.innerHTML = "";
+    try {
+      const id = window.turnstile.render(caixa, {
+        sitekey: TURNSTILE_SITEKEY,
+        theme: "light",
+        language: "pt-br",
+        size: caixa.clientWidth >= 300 ? "flexible" : "compact",
+        action: painel,
+        callback: (tokenNovo) => {
+          tokensTurnstile.set(painel, tokenNovo);
+          (esperandoTurnstile.get(painel) || []).forEach((resolve) => resolve(tokenNovo));
+          esperandoTurnstile.delete(painel);
+        },
+        "expired-callback": () => tokensTurnstile.delete(painel),
+        "timeout-callback": () => tokensTurnstile.delete(painel),
+        "error-callback": () => tokensTurnstile.delete(painel),
+      });
+      widgetsTurnstile.set(painel, id);
+    } catch (e) {
+      console.error("turnstile:", e);
+    }
+  }
+
+  // Devolve o token do painel, esperando o widget terminar (até 12 s).
+  function tokenTurnstile(painel) {
+    if (!turnstileAtivo || turnstileFalhou) return Promise.resolve("");
+    const pronto = tokensTurnstile.get(painel);
+    if (pronto) return Promise.resolve(pronto);
+    montarTurnstile(painel);
+    return new Promise((resolve) => {
+      const fila = esperandoTurnstile.get(painel) || [];
+      fila.push(resolve);
+      esperandoTurnstile.set(painel, fila);
+      setTimeout(() => resolve(tokensTurnstile.get(painel) || ""), 12000);
+    });
+  }
+
+  // Cada token vale uma vez: depois de usar, pede outro.
+  function renovarTurnstile(painel) {
+    tokensTurnstile.delete(painel);
+    const id = widgetsTurnstile.get(painel);
+    if (id !== undefined && window.turnstile) {
+      try { window.turnstile.reset(id); } catch {}
+    }
+  }
+
+  /* entrar */
 
   // Após o login, decide a direção da sincronização: se a nuvem já tem
   // dados, ela manda; se está vazia, sobe o que já existe neste aparelho.
@@ -2108,31 +2266,36 @@
     e.preventDefault();
     const usuario = $("#login-usuario").value.trim();
     const senha = $("#login-senha").value;
-    const btn = $("#btn-entrar");
-    btn.disabled = true;
-    $("#login-erro").textContent = "";
-    try {
-      const r = await api({ op: "login", usuario, senha });
-      usuarioLogado = usuario.toLowerCase();
-      try { localStorage.setItem(LOGIN_KEY, usuarioLogado); } catch {}
-      membrosCasal = Array.isArray(r.membros) ? r.membros : [];
-      await entrarComCasal(r.casal);
-      renderConta();
-      renderLogin();
-      e.target.reset();
-      toast("Bem-vindos! 💛");
-    } catch (err) {
-      $("#login-erro").textContent =
-        err.status === 401
-          ? "Usuário ou senha incorretos."
-          : "Não foi possível entrar. Verifique a internet e tente de novo.";
-    }
-    btn.disabled = false;
+    const erro = $("#login-erro");
+    erro.textContent = "";
+    if (!usuario || !senha) { erro.textContent = "Preencha usuário e senha."; return; }
+    await comCarregando($("#btn-entrar"), async () => {
+      try {
+        const turnstile = await tokenTurnstile("entrar");
+        const r = await api({ op: "login", usuario, senha, turnstile });
+        usuarioLogado = usuario.toLowerCase();
+        try { localStorage.setItem(LOGIN_KEY, usuarioLogado); } catch {}
+        membrosCasal = Array.isArray(r.membros) ? r.membros : [];
+        $("#conta-email").value = r.email || "";
+        await entrarComCasal(r.casal);
+        renderConta();
+        renderLogin();
+        e.target.reset();
+        toast("Bem-vindos! 💛");
+      } catch (err) {
+        erro.textContent = mensagemDeErro(err, "Não foi possível entrar. Verifique a internet e tente de novo.");
+      } finally {
+        renovarTurnstile("entrar");
+      }
+    });
   });
+
+  /* criar conta */
 
   $("#form-criar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const usuario = $("#criar-usuario").value.trim();
+    const email = $("#criar-email").value.trim();
     const senha = $("#criar-senha").value;
     const senha2 = $("#criar-senha2").value;
     const codigo = $("#criar-codigo").value.trim();
@@ -2141,28 +2304,112 @@
     if (usuario.length < 3) { erro.textContent = "O usuário precisa ter ao menos 3 letras."; return; }
     if (senha.length < 8) { erro.textContent = "A senha precisa ter ao menos 8 caracteres."; return; }
     if (senha !== senha2) { erro.textContent = "As senhas não são iguais."; return; }
-    const btn = $("#btn-criar");
+    await comCarregando($("#btn-criar"), async () => {
+      try {
+        const turnstile = await tokenTurnstile("criar");
+        const corpo = { op: "criar_conta", usuario, senha, email, turnstile };
+        if (codigo) corpo.casal = codigo;
+        const r = await api(corpo);
+        usuarioLogado = usuario.toLowerCase();
+        try { localStorage.setItem(LOGIN_KEY, usuarioLogado); } catch {}
+        $("#conta-email").value = email;
+        await entrarComCasal(r.casal, r.token || "");
+        renderLogin();
+        $("#form-criar").reset();
+        $("#form-login").reset();
+        buscarMembros();
+        toast(codigo ? "Conta criada! Vocês já compartilham as listas 💛" : "Conta criada! Bem-vindos 💛");
+      } catch (err) {
+        erro.textContent = mensagemDeErro(err, "Não foi possível criar a conta. Verifique a internet e tente de novo.");
+      } finally {
+        renovarTurnstile("criar");
+      }
+    });
+  });
+
+  /* esqueci minha senha */
+
+  $("#form-recuperar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const identificacao = $("#recuperar-id").value.trim();
+    const erro = $("#recuperar-erro");
+    erro.textContent = "";
+    $("#recuperar-ok").hidden = true;
+    if (!identificacao) { erro.textContent = "Digite seu usuário ou e-mail."; return; }
+    await comCarregando($("#btn-recuperar"), async () => {
+      try {
+        const turnstile = await tokenTurnstile("recuperar");
+        await api({ op: "pedir_recuperacao", identificacao, turnstile });
+        $("#recuperar-ok").hidden = false;
+        e.target.reset();
+      } catch (err) {
+        erro.textContent = mensagemDeErro(err, "Não foi possível enviar agora. Verifique a internet e tente de novo.");
+      } finally {
+        renovarTurnstile("recuperar");
+      }
+    });
+  });
+
+  /* senha nova pelo link do e-mail */
+
+  $("#form-redefinir").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nova = $("#redefinir-senha").value;
+    const nova2 = $("#redefinir-senha2").value;
+    const erro = $("#redefinir-erro");
+    erro.textContent = "";
+    if (nova.length < 8) { erro.textContent = "A senha precisa ter ao menos 8 caracteres."; return; }
+    if (nova !== nova2) { erro.textContent = "As senhas não são iguais."; return; }
+    await comCarregando($("#btn-redefinir"), async () => {
+      try {
+        const turnstile = await tokenTurnstile("redefinir");
+        const r = await api({ op: "redefinir_senha", codigo: codigoRecuperacao, nova, turnstile });
+        codigoRecuperacao = "";
+        e.target.reset();
+        // a senha nova derruba as sessões antigas — inclusive a deste aparelho
+        usuarioLogado = "";
+        try { localStorage.removeItem(LOGIN_KEY); } catch {}
+        guardarCasal("", "");
+        membrosCasal = [];
+        renderConta();
+        $("#login-usuario").value = r.usuario || "";
+        $("#login-senha").value = "";
+        mostrarPainel("entrar");
+        toast("Senha nova salva! Agora é só entrar 🔒");
+      } catch (err) {
+        if (err.status === 410) codigoRecuperacao = "";
+        erro.textContent = mensagemDeErro(err, "Não foi possível salvar agora. Verifique a internet e tente de novo.");
+      } finally {
+        renovarTurnstile("redefinir");
+      }
+    });
+  });
+
+  /* e-mail de recuperação (Configurações › Conta) */
+
+  async function buscarConta() {
+    if (!temSessao()) return;
+    try {
+      const r = await api({ op: "minha_conta", ...credencial() });
+      if (r && typeof r.email === "string") $("#conta-email").value = r.email;
+    } catch {}
+  }
+
+  $("#btn-salvar-email").addEventListener("click", async () => {
+    const email = $("#conta-email").value.trim();
+    const erro = $("#conta-email-erro");
+    erro.textContent = "";
+    const btn = $("#btn-salvar-email");
     btn.disabled = true;
     try {
-      const corpo = { op: "criar_conta", usuario, senha };
-      if (codigo) corpo.casal = codigo;
-      const r = await api(corpo);
-      usuarioLogado = usuario.toLowerCase();
-      try { localStorage.setItem(LOGIN_KEY, usuarioLogado); } catch {}
-      await entrarComCasal(r.casal, r.token || "");
-      renderLogin();
-      $("#form-criar").reset();
-      $("#form-login").reset();
-      buscarMembros();
-      toast(codigo ? "Conta criada! Vocês já compartilham as listas 💛" : "Conta criada! Bem-vindos 💛");
-    } catch (err) {
-      erro.textContent =
-        err.status === 409 ? "Esse usuário já existe. Escolha outro."
-        : err.status === 404 ? "Código do casal não encontrado. Confira e tente de novo."
-        : err.status === 400 ? "Confira os dados e tente de novo."
-        : "Não foi possível criar a conta. Verifique a internet e tente de novo.";
+      const r = await api({ op: "definir_email", email, ...credencial() });
+      $("#conta-email").value = r.email || "";
+      toast(email ? "E-mail de recuperação salvo 📬" : "E-mail de recuperação removido");
+    } catch (e) {
+      erro.textContent = mensagemDeErro(e, "Não foi possível salvar agora.");
+    } finally {
+      btn.disabled = false;
     }
-    btn.disabled = false;
   });
 
   $("#btn-copiar-codigo").addEventListener("click", async () => {
@@ -2185,11 +2432,10 @@
     membrosCasal = [];
     editandoId = "";
     renderConta();
+    $("#conta-email").value = "";
+    // o app volta ao início por baixo, e a tela de entrada sobe por cima
+    irPara("dashboard", "nenhum");
     renderLogin();
-    // volta a tela de login para a aba "Entrar"
-    const abaEntrar = document.querySelector('.login-tab[data-aba="entrar"]');
-    if (abaEntrar) abaEntrar.click();
-    irPara("dashboard");
     toast("Você saiu da conta");
   }
 
@@ -2491,9 +2737,10 @@
   preencherConvite();
   renderTudo();
   renderSync();
-  renderLogin();
+  renderLogin("nenhum");
   sincronizarAoAbrir();
   buscarMembros();
+  buscarConta();
 
   // primeira visita: leva direto para a configuração
   const primeiraVez = !state.config.data && state.convidados.length === 0 && state.itens.length === 0;
