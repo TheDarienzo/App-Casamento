@@ -151,8 +151,8 @@ rodado e os testes de `testes/` passando. O `_headers` da raiz vale no
 Website. **Nenhum arquivo de 0 bytes no repositório**: um arquivo vazio
 deixa o envio do release do Website num laço infinito, sem mensagem de
 erro (aconteceu com `test-criar3.mjs`). O endereço antigo no Cloudflare
-(`casamento.darienzoxd.workers.dev`) só mostra um aviso de "mudamos de
-endereço" e redireciona; não serve mais o app. Detalhes em `PUBLICAR.md`.
+(`casamento.darienzoxd.workers.dev`) foi desativado em 22/12/2026 e saiu
+do CORS da API. Detalhes em `PUBLICAR.md`.
 
 Endereços: app `https://app-production-ee3008d8.up.railway.app` (e
 `casamento.rayanestore.com.br`), API

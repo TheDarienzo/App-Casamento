@@ -27,12 +27,10 @@ testado**.
 
 ## Endereço antigo (Cloudflare)
 
-`casamento.darienzoxd.workers.dev` foi o endereço do app até 22/12/2026.
-Hoje o worker `casamento` serve só a pasta "mudou de endereço": uma página
-que redireciona para `casamento.rayanestore.com.br` e um service worker que
-apaga o cache antigo e se desregistra, para o app instalado por esse
-endereço mandar a pessoa para o novo. Pode ser apagado no painel do
-Cloudflare quando ninguém mais abrir por lá.
+`casamento.darienzoxd.workers.dev` foi o endereço do app até 22/12/2026,
+quando o worker foi desativado no painel do Cloudflare. Quem tinha o app
+instalado por esse endereço precisa instalar de novo pelo
+`casamento.rayanestore.com.br`.
 
 ## Os dois celulares vendo as mesmas listas
 
