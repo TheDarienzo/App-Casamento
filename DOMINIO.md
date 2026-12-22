@@ -43,6 +43,28 @@ zona** (se a zona for gerida em outro lugar, é lá que se cria):
 4. Reinstale o app na tela inicial pelo endereço novo (o antigo continua
    funcionando; são dois atalhos distintos para o navegador).
 
+## E-mail: remetente casamento@rayanestore.com.br (Brevo)
+
+O "esqueci minha senha" sai pelo Brevo como **Nosso Casamento
+<casamento@rayanestore.com.br>** (variável `MAIL_FROM` do serviço `api`).
+A caixa postal não existe e não precisa existir: o e-mail não espera
+resposta. O domínio `rayanestore.com.br` foi autenticado no Brevo em
+22/12/2026 com estes registros, também na zona do registro.br:
+
+| Tipo  | Nome (host)         | Valor |
+|-------|---------------------|-------|
+| TXT   | *(vazio = a raiz)*  | `brevo-code:dfbd0c6f64b09a4c9f072b29f4b8666d` |
+| CNAME | `brevo1._domainkey` | `b1.rayanestore-com-br.dkim.brevo.com` |
+| CNAME | `brevo2._domainkey` | `b2.rayanestore-com-br.dkim.brevo.com` |
+| TXT   | `_dmarc`            | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` |
+
+Os dois CNAME são a assinatura DKIM; o `_dmarc` só pede relatórios
+(`p=none`), não bloqueia nada. O remetente fica em Brevo → Remetentes,
+domínios e IPs dedicados; com o domínio autenticado, remetente novo nesse
+domínio não precisa de e-mail de confirmação. A chave de API é própria
+deste projeto (nome "Casamento" no Brevo) e não se mistura com a do
+H Gestão.
+
 ## Endereços liberados na API
 
 `configuracao.origens_permitidas` (no Postgres do Railway):
