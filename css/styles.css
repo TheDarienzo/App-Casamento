@@ -897,8 +897,11 @@ input, select { font-family: inherit; font-size: 1rem; color: var(--ink); }
   line-height: 1.5;
 }
 
-/* Turnstile (Cloudflare): a caixa só ocupa espaço quando há widget */
-.turnstile { display: flex; justify-content: center; }
+/* Turnstile (Cloudflare), modo discreto: invisível até precisar de um
+   clique. Enquanto invisível, a caixa não abre espaço no formulário
+   (a margem negativa anula o gap); quando aparece, entra na fila normal. */
+.turnstile { display: flex; justify-content: center; margin-top: -12px; }
+.turnstile.is-visivel { margin-top: 0; }
 .turnstile:empty { display: none; }
 .turnstile-aviso { font-size: 0.78rem; color: var(--ink-faint); text-align: center; }
 

@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const VERSAO_APP = "34";
+  const VERSAO_APP = "35";
   const STORAGE_KEY = "nosso-casamento-v1";
   const CASAL_KEY = "nosso-casamento-casal";
   // bilhete de sessão assinado pelo servidor (substitui guardar o código do casal)
@@ -2179,7 +2179,9 @@
       turnstileFalhou = true;
       scriptTurnstile = null;
       $$("#login-screen .turnstile").forEach((c) => {
-        if (!c.firstChild) c.innerHTML = '<span class="turnstile-aviso">A verificação de segurança não carregou. Confira a internet e recarregue a página.</span>';
+        if (c.firstChild) return;
+        c.classList.add("is-visivel");
+        c.innerHTML = '<span class="turnstile-aviso">A verificação de segurança não carregou. Confira a internet e recarregue a página.</span>';
       });
     };
     document.head.appendChild(scriptTurnstile);
@@ -2193,12 +2195,19 @@
     if (!caixa) return;
     caixa.innerHTML = "";
     try {
+      // Discreto: só aparece se a Cloudflare precisar de um clique da pessoa;
+      // nesse caso ocupa a largura do formulário (a caixa em si começa vazia
+      // e sem largura, por isso a medida vem do formulário).
+      const largura = caixa.parentElement ? caixa.parentElement.clientWidth : 0;
       const id = window.turnstile.render(caixa, {
         sitekey: TURNSTILE_SITEKEY,
         theme: "light",
         language: "pt-br",
-        size: caixa.clientWidth >= 300 ? "flexible" : "compact",
+        appearance: "interaction-only",
+        size: largura >= 300 ? "flexible" : "compact",
         action: painel,
+        "before-interactive-callback": () => caixa.classList.add("is-visivel"),
+        "after-interactive-callback": () => caixa.classList.remove("is-visivel"),
         callback: (tokenNovo) => {
           tokensTurnstile.set(painel, tokenNovo);
           (esperandoTurnstile.get(painel) || []).forEach((resolve) => resolve(tokenNovo));
