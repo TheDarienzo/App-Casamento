@@ -279,10 +279,12 @@ async function importar(tabelas) {
       const colunas = Object.keys(linhas[0]).filter((c) => validas.has(c) && /^[a-z_]+$/.test(c));
       if (!colunas.includes(pk)) throw new Error(`${tabela}: sem a chave ${pk}`);
       const temCarimbo = colunas.includes("atualizado_em");
+      // configuracao vem inteira da origem (inclusive o segredo das sessões,
+      // que o arranque deste servidor pode já ter criado com outro valor)
       const atualizacao = tabela === "historico"
         ? "do nothing"
         : `do update set ${colunas.filter((c) => c !== pk).map((c) => `${c} = excluded.${c}`).join(", ")}` +
-          (temCarimbo ? ` where ${tabela}.atualizado_em <= excluded.atualizado_em` : "");
+          (temCarimbo && tabela !== "configuracao" ? ` where ${tabela}.atualizado_em <= excluded.atualizado_em` : "");
       let gravadas = 0;
       for (const linha of linhas) {
         const valores = colunas.map((c) => {
