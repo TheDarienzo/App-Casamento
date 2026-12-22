@@ -160,6 +160,10 @@ estado e a base — só os cadastros que este aparelho mudou.
   `BREVO_API_KEY`/`MAIL_FROM`, o "esqueci minha senha" responde 503 com
   aviso na tela; o resto do app não depende delas. Segredos nunca entram
   no repositório nem no chat: vão direto nas variáveis do Railway.
+  O valor da chave do Brevo foi digitado no serviço `app` (22/12/2026) e a
+  `api` o lê por referência (`${{app.BREVO_API_KEY}}`); para trocar a
+  chave, troque no `app`. `GET /` da API diz, sem valores, se Turnstile
+  e e-mail estão configurados (`turnstile`, `email`).
 
 ## Página do convite (`convite/`)
 

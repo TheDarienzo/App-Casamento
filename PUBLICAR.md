@@ -57,7 +57,11 @@ dos dois são somadas, sem perder nada.
   `TURNSTILE_SECRET_KEY` (segredo do widget Turnstile), `BREVO_API_KEY` e
   `MAIL_FROM` (chave e remetente do Brevo para o "esqueci minha senha"),
   `MAIL_FROM_NAME` e `APP_URL` (endereço que vai no link do e-mail).
-  Segredo novo entra ali, direto no painel — nunca no repositório.
+  Segredo novo entra ali, direto no painel — nunca no repositório. A
+  chave do Brevo está guardada no serviço `app` e a `api` a lê por
+  referência (`${{app.BREVO_API_KEY}}`): para trocar, troque no `app`.
+  Para conferir: `GET https://api-production-43ecdcb3.up.railway.app/`
+  responde `turnstile` e `email` como verdadeiro/falso.
 
 > O Supabase (projeto `App-Casamento`) hospedou banco e API até 22/12/2026.
 > Os dados foram trazidos para o Railway; ele fica congelado por um tempo,
