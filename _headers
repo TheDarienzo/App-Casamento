@@ -1,5 +1,5 @@
-# Cabeçalhos de segurança — o Cloudflare Workers lê este arquivo ao servir
-# os arquivos enviados em "Upload assets".
+# Cabeçalhos de segurança — o Cloudflare Workers e o Railway (serviço
+# Website) leem este arquivo ao servir os arquivos. Precisa ficar na raiz.
 #
 # A regra principal é a CSP: o navegador só executa e carrega o que estiver
 # listado aqui. Como o app não tem script nem estilo escrito dentro do HTML,
@@ -14,3 +14,24 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# O service worker busca página, estilos e script sempre da rede para abrir
+# na versão mais nova. Para a CDN não devolver uma cópia velha depois de uma
+# publicação, esses arquivos pedem revalidação a cada acesso; ícones podem
+# ficar guardados.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/css/*
+  Cache-Control: no-cache
+/js/*
+  Cache-Control: no-cache
+/convite/*
+  Cache-Control: no-cache
+/icons/*
+  Cache-Control: public, max-age=86400
