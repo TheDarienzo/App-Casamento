@@ -48,11 +48,11 @@ zona** (se a zona for gerida em outro lugar, é lá que se cria):
 `configuracao.origens_permitidas` (no Postgres do Railway):
 
 ```
-https://casamento.darienzoxd.workers.dev          Cloudflare (reserva)
-https://casamento.rayanestore.com.br              domínio próprio
-https://casameto.rayanestore.com.br               grafia alternativa, sem uso
-https://app-production-ee3008d8.up.railway.app    Railway, endereço provisório
+https://casamento.rayanestore.com.br              domínio próprio (o endereço do app)
+https://app-production-ee3008d8.up.railway.app    endereço gerado pelo Railway (reserva)
 ```
+
+O endereço antigo do Cloudflare saiu da lista quando passou a só redirecionar.
 
 Endereço novo do app entra nessa lista **antes** de publicar — fora dela
 a página abre, mas nada salva. `configuracao.origens_vistas` mostra de

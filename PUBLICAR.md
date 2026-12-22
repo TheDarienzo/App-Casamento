@@ -25,38 +25,14 @@ serviço estiver como container (Caddy), esses cabeçalhos não valem.
 Como a branch publica direto, **só entra nela trabalho terminado e
 testado**.
 
-## Cloudflare (reserva): subir o zip na mão
+## Endereço antigo (Cloudflare)
 
-O endereço antigo, `casamento.darienzoxd.workers.dev`, continua no ar e
-liberado na API. Para atualizá-lo:
-
-1. Entre em [dash.cloudflare.com](https://dash.cloudflare.com).
-2. No menu, abra **Workers & Pages** → botão **Create** → aba **Pages** →
-   **Upload assets** (upload direto, sem Git).
-3. Dê um nome ao projeto (ex.: `nosso-casamento`) — ele define a URL:
-   `nosso-casamento-abc.pages.dev`.
-4. **Arraste todos os arquivos desta pasta** (importante: o `index.html`
-   e o `_headers` precisam ficar na raiz do upload, então arraste o conteúdo
-   da pasta, não o zip) e clique em **Deploy site**.
-
-   > O arquivo `_headers` é o que liga os cabeçalhos de segurança (CSP,
-   > proteção contra iframe, HSTS). Se ele não subir junto, o app funciona
-   > igual, mas sem essas proteções.
-5. Abra a URL gerada no celular e use **Adicionar à tela inicial /
-   Instalar app** — pronto, é um aplicativo com ícone, tela cheia e
-   funciona offline.
-
-
-Atualização pelo Cloudflare: `node scripts/subir-versao.mjs`, gerar o zip
-e reenviar em **New deployment → Upload assets**. Em **Configurações →
-Versão do app** dá para conferir qual versão está rodando.
-
-## Endereço próprio (domínio)
-
-Dá para trocar o endereço `...workers.dev` por um subdomínio seu, como
-`casamento.rayanestore.com.br`. O passo a passo está em
-[`DOMINIO.md`](DOMINIO.md) — nenhum arquivo do app precisa mudar, mas o
-endereço novo tem de entrar na lista de CORS da API antes.
+`casamento.darienzoxd.workers.dev` foi o endereço do app até 22/12/2026.
+Hoje o worker `casamento` serve só a pasta "mudou de endereço": uma página
+que redireciona para `casamento.rayanestore.com.br` e um service worker que
+apaga o cache antigo e se desregistra, para o app instalado por esse
+endereço mandar a pessoa para o novo. Pode ser apagado no painel do
+Cloudflare quando ninguém mais abrir por lá.
 
 ## Os dois celulares vendo as mesmas listas
 
@@ -69,7 +45,7 @@ dos dois são somadas, sem perder nada.
 ## Onde está cada coisa
 
 - **Página do app**: estes arquivos (HTML/CSS/JS) — no Railway (projeto
-  `casamento`, publica a cada push) e, de reserva, no Cloudflare Workers.
+  `casamento`, publica a cada push).
 - **Backend**: serviços `api` (Node, pasta `api/`) e `Postgres` no mesmo
   projeto do Railway. A `api` aplica sozinha os arquivos de `api/sql/`
   que ainda não rodaram quando sobe.

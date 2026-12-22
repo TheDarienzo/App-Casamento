@@ -150,9 +150,9 @@ só entra na branch trabalho terminado, com `node scripts/subir-versao.mjs`
 rodado e os testes de `testes/` passando. O `_headers` da raiz vale no
 Website. **Nenhum arquivo de 0 bytes no repositório**: um arquivo vazio
 deixa o envio do release do Website num laço infinito, sem mensagem de
-erro (aconteceu com `test-criar3.mjs`). O Cloudflare
-(`casamento.darienzoxd.workers.dev`) fica de reserva. Detalhes em
-`PUBLICAR.md`.
+erro (aconteceu com `test-criar3.mjs`). O endereço antigo no Cloudflare
+(`casamento.darienzoxd.workers.dev`) só mostra um aviso de "mudamos de
+endereço" e redireciona; não serve mais o app. Detalhes em `PUBLICAR.md`.
 
 Endereços: app `https://app-production-ee3008d8.up.railway.app` (e
 `casamento.rayanestore.com.br`), API
