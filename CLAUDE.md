@@ -10,8 +10,9 @@ framework e sem build. Tudo no **Railway**, projeto `casamento`:
 - `Postgres` — banco do projeto, alcançado só pela `api` pela rede privada.
 
 O Supabase (projeto `rgxkmntpdbvvqcwksrwl`) foi a hospedagem anterior do
-banco e da API; os dados foram trazidos em 22/12/2026 e ele fica só como
-cópia congelada por um tempo.
+banco e da API; os dados foram trazidos em 22/12/2026 e o projeto foi
+**pausado** no mesmo dia (não apagado: dá para religar pelo painel do
+Supabase, como cópia de segurança daquela data).
 
 ## Banco de dados — regra principal
 
