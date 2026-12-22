@@ -121,11 +121,13 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
 
 ## Publicação
 
-`node scripts/subir-versao.mjs`, gerar o zip com `index.html`,
-`manifest.webmanifest`, `sw.js`, `_headers`, `css/`, `js/`, `icons/` e
-`convite/`, e
-subir no Cloudflare em *New deployment → Upload assets*. O `_headers`
-precisa ficar na raiz do upload. Detalhes em `PUBLICAR.md`.
+O app é publicado pelo **Railway** (projeto `casamento`, serviço `app`,
+tipo Website) **a cada push** na branch `claude/wedding-planning-pwa-enalk1`
+— por isso só entra na branch trabalho terminado, com
+`node scripts/subir-versao.mjs` rodado e os testes de `testes/` passando.
+O `_headers` da raiz vale lá também. O Cloudflare
+(`casamento.darienzoxd.workers.dev`, zip em *Upload assets*) fica de
+reserva. Detalhes em `PUBLICAR.md`.
 
 A API só responde aos endereços listados em
 `configuracao.origens_permitidas`. **Endereço novo do app (domínio

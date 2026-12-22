@@ -1,8 +1,34 @@
-# 🚀 Como publicar o app (2 minutos, sem código)
+# 🚀 Como publicar o app
 
-O backend já está no ar no Supabase — você só precisa hospedar os arquivos
-desta pasta em qualquer serviço de páginas estáticas. Passo a passo no
-Cloudflare Pages (grátis):
+## Railway (o jeito atual): publica sozinho a cada `git push`
+
+O app está no Railway, projeto **casamento**, serviço **app**, ligado ao
+repositório `TheDarienzo/App-Casamento` (branch
+`claude/wedding-planning-pwa-enalk1`). **Todo push nessa branch publica
+uma versão nova** — não há mais zip para subir.
+
+Endereço: `https://app-production-ee3008d8.up.railway.app`
+(e o domínio próprio quando o CNAME estiver criado — ver `DOMINIO.md`).
+
+Para publicar uma atualização:
+
+1. `node scripts/subir-versao.mjs` (sobe o número da versão em `sw.js` e
+   `js/app.js` — é o que faz os celulares perceberem a novidade).
+2. Rodar os testes de `testes/` (ver `CLAUDE.md`).
+3. Commit e push. Em cerca de um minuto o Railway publica; **ao abrir o
+   app**, cada celular busca a versão nova e se atualiza sozinho.
+
+O arquivo `_headers` (CSP, proteção contra iframe, HSTS e as regras de
+cache) é lido pelo Railway quando o serviço é do tipo **Website**. Se o
+serviço estiver como container (Caddy), esses cabeçalhos não valem.
+
+Como a branch publica direto, **só entra nela trabalho terminado e
+testado**.
+
+## Cloudflare (reserva): subir o zip na mão
+
+O endereço antigo, `casamento.darienzoxd.workers.dev`, continua no ar e
+liberado na API. Para atualizá-lo:
 
 1. Entre em [dash.cloudflare.com](https://dash.cloudflare.com).
 2. No menu, abra **Workers & Pages** → botão **Create** → aba **Pages** →
@@ -21,14 +47,9 @@ Cloudflare Pages (grátis):
    funciona offline.
 
 
-## Publicando uma atualização
-
-1. Rode `node scripts/subir-versao.mjs` (sobe o número da versão em
-   `sw.js` e `js/app.js` — é o que faz os celulares perceberem a novidade).
-2. Reenvie os arquivos no Cloudflare (**New deployment → Upload assets**).
-3. Pronto: **ao abrir o app**, cada celular já busca a versão nova. Se ela
-   existir, o app se atualiza sozinho na hora. Em **Configurações → Versão
-   do app** dá para conferir qual está rodando e forçar a busca.
+Atualização pelo Cloudflare: `node scripts/subir-versao.mjs`, gerar o zip
+e reenviar em **New deployment → Upload assets**. Em **Configurações →
+Versão do app** dá para conferir qual versão está rodando.
 
 ## Endereço próprio (domínio)
 
@@ -47,7 +68,8 @@ dos dois são somadas, sem perder nada.
 
 ## Onde está cada coisa
 
-- **Página do app**: estes arquivos (HTML/CSS/JS) — hospede onde quiser.
+- **Página do app**: estes arquivos (HTML/CSS/JS) — no Railway (projeto
+  `casamento`, publica a cada push) e, de reserva, no Cloudflare Workers.
 - **Backend**: projeto Supabase `App-Casamento`, Edge Function `app`
   (API de sincronização) + tabela `casamentos`.
 - O endereço da API está fixado em `js/app.js` (constante `API_URL`).
