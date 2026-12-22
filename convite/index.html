@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Nosso Casamento — Convite</title>
   <meta name="description" content="Convite de casamento: confirme sua presença, veja o local e a lista de presentes.">
-  <meta name="theme-color" content="#2f3a2a">
+  <meta name="theme-color" content="#f7f2e9">
   <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 
   <!-- prévia ao compartilhar no WhatsApp e nas redes -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Nosso Casamento">
-  <meta property="og:description" content="Confirme sua presença no nosso casamento 💛">
+  <meta property="og:description" content="Confirme sua presença no nosso casamento.">
   <meta property="og:image" content="../icons/icon-512.png">
   <meta name="twitter:card" content="summary_large_image">
 
@@ -22,9 +22,35 @@
 </head>
 <body>
 
+  <!-- ramo de oliveira usado como ornamento (desenhado em linha, sem imagem) -->
+  <svg width="0" height="0" class="definicoes" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ramo" viewBox="0 0 120 220">
+        <path class="caule" d="M62 216 C 50 172, 70 132, 58 92 C 50 64, 66 36, 60 6" fill="none" stroke="#7d9070" stroke-width="2" stroke-linecap="round"/>
+        <g class="folhas" fill="#e2e8da" stroke="#7d9070" stroke-width="1.2">
+          <path transform="translate(59 196) rotate(214)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(61 176) rotate(-38)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(60 154) rotate(206)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(60 132) rotate(-44)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(57 110) rotate(212)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(59 88) rotate(-36)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(60 66) rotate(208)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(62 46) rotate(-48)" d="M0 0 C 10 -9, 24 -9, 34 0 C 24 9, 10 9, 0 0 Z"/>
+          <path transform="translate(60 26) rotate(230)" d="M0 0 C 8 -7, 18 -7, 26 0 C 18 7, 8 7, 0 0 Z"/>
+          <path transform="translate(60 12) rotate(-70)" d="M0 0 C 8 -7, 18 -7, 26 0 C 18 7, 8 7, 0 0 Z"/>
+        </g>
+        <g class="azeitonas" fill="#d4b46a" stroke="none">
+          <circle cx="68" cy="150" r="4"/>
+          <circle cx="50" cy="118" r="3.5"/>
+          <circle cx="66" cy="74" r="3.5"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
   <!-- enquanto os dados não chegam -->
   <div class="carregando" id="carregando">
-    <svg viewBox="94 96 344 306" width="120" height="107" aria-hidden="true">
+    <svg viewBox="94 96 344 306" width="96" height="86" aria-hidden="true">
       <circle cx="216" cy="280" r="104" fill="none" stroke="#b3892e" stroke-width="20"/>
       <circle cx="316" cy="280" r="104" fill="none" stroke="#c98a80" stroke-width="20"/>
       <path d="M244 142l22-38 22 38" fill="none" stroke="#b3892e" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
@@ -39,21 +65,38 @@
 
   <main id="pagina" hidden>
 
+    <!-- ---------- capa ---------- -->
     <header class="capa">
-      <div class="capa-foto" id="capa-foto" hidden><img id="capa-img" alt=""></div>
-      <p class="capa-super">Vamos nos casar</p>
+      <span class="ramo ramo-esq" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
+      <span class="ramo ramo-dir" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
+
+      <p class="capa-super"><span>Vamos nos casar</span></p>
+
+      <figure class="capa-foto" id="capa-foto" hidden>
+        <button type="button" class="capa-foto-botao" id="btn-foto" aria-label="Ver a foto inteira">
+          <img id="capa-img" alt="">
+        </button>
+      </figure>
+
       <h1 class="capa-nomes" id="capa-nomes">Nosso Casamento</h1>
-      <p class="capa-data" id="capa-data"></p>
+      <div class="capa-data" id="capa-data"></div>
+
       <div class="contagem" id="contagem" hidden>
-        <div class="cd"><b id="cd-dias">–</b><span>dias</span></div>
-        <div class="cd"><b id="cd-horas">–</b><span>horas</span></div>
-        <div class="cd"><b id="cd-min">–</b><span>min</span></div>
+        <p class="contagem-rotulo">Faltam</p>
+        <div class="contagem-numeros">
+          <div class="cd"><b id="cd-dias">–</b><span>dias</span></div>
+          <div class="cd"><b id="cd-horas">–</b><span>horas</span></div>
+          <div class="cd"><b id="cd-min">–</b><span>min</span></div>
+        </div>
       </div>
+
       <p class="capa-mensagem" id="capa-mensagem"></p>
+      <a class="botao capa-cta" href="#secao-rsvp">Confirmar presença</a>
     </header>
 
     <!-- ---------- confirmação de presença ---------- -->
     <section class="secao" id="secao-rsvp">
+      <p class="secao-super">Presença</p>
       <h2>Confirme sua presença</h2>
       <p class="secao-sub" id="rsvp-prazo" hidden></p>
 
@@ -74,12 +117,12 @@
         <p class="secao-sub" id="convidado-vagas"></p>
 
         <div class="escolha">
-          <button class="opcao" id="btn-vou" type="button">Eu vou 🎉</button>
-          <button class="opcao opcao-nao" id="btn-nao-vou" type="button">Não poderei ir</button>
+          <button class="opcao" id="btn-vou" type="button"><i class="opcao-icone"></i><span>Eu vou</span><small>Conte comigo</small></button>
+          <button class="opcao opcao-nao" id="btn-nao-vou" type="button"><i class="opcao-icone"></i><span>Não poderei ir</span><small>Com carinho</small></button>
         </div>
 
         <div id="detalhe-sim" hidden>
-          <label class="campo-rotulo" for="pessoas">Quantas pessoas vão?</label>
+          <label class="campo-rotulo" for="pessoas">Quantas pessoas vão, contando com você?</label>
           <div class="contador">
             <button class="contador-btn" id="menos" type="button" aria-label="Menos uma pessoa">−</button>
             <span class="contador-num" id="pessoas">1</span>
@@ -97,17 +140,23 @@
 
       <!-- passo 3: obrigado -->
       <div class="cartao cartao-ok" id="passo-pronto" hidden>
-        <p class="pronto-icone" id="pronto-icone">💛</p>
+        <p class="secao-super" id="pronto-super"></p>
+        <span class="pronto-icone" id="pronto-icone" aria-hidden="true">
+          <svg class="icone-sim" viewBox="0 0 48 48"><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="icone-nao" viewBox="0 0 48 48"><circle cx="19" cy="25" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="29" cy="25" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M21.5 11.5l2.5-4 2.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
         <p class="pronto-titulo" id="pronto-titulo"></p>
         <p class="secao-sub" id="pronto-texto"></p>
+        <p class="pronto-recado" id="pronto-recado" hidden></p>
         <button class="voltar" id="btn-mudar" type="button">Mudar minha resposta</button>
       </div>
     </section>
 
     <!-- ---------- local ---------- -->
     <section class="secao" id="secao-local" hidden>
+      <p class="secao-super">Cerimônia e festa</p>
       <h2>Onde vai ser</h2>
-      <div class="cartao">
+      <div class="cartao cartao-centro">
         <p class="local-nome" id="local-nome"></p>
         <p class="secao-sub" id="local-endereco"></p>
         <a class="botao botao-cheio" id="btn-mapa" target="_blank" rel="noopener" hidden>Como chegar</a>
@@ -117,11 +166,12 @@
 
     <!-- ---------- presentes ---------- -->
     <section class="secao" id="secao-presentes" hidden>
+      <p class="secao-super">Com carinho</p>
       <h2>Lista de presentes</h2>
-      <div class="cartao">
+      <div class="cartao cartao-centro">
         <p class="secao-sub" id="presentes-texto"></p>
         <a class="botao botao-cheio" id="btn-presentes" target="_blank" rel="noopener" hidden>Ver a lista</a>
-        <div id="bloco-pix" hidden>
+        <div class="pix" id="bloco-pix" hidden>
           <p class="pix-titulo">Ou nos presenteie por Pix</p>
           <p class="secao-sub" id="pix-nome"></p>
           <div class="pix-chave"><span id="pix-chave"></span></div>
@@ -132,15 +182,23 @@
 
     <!-- ---------- traje ---------- -->
     <section class="secao" id="secao-traje" hidden>
+      <p class="secao-super">Para o dia</p>
       <h2>Traje</h2>
-      <div class="cartao"><p class="secao-sub" id="traje-texto"></p></div>
+      <div class="cartao cartao-centro"><p class="traje-texto" id="traje-texto"></p></div>
     </section>
 
     <footer class="rodape">
-      <p id="rodape-nomes"></p>
-      <p class="rodape-fina">Feito com carinho 💛</p>
+      <p class="rodape-monograma" id="rodape-monograma" aria-hidden="true"></p>
+      <p class="rodape-nomes" id="rodape-nomes"></p>
+      <p class="rodape-fina" id="rodape-fina"></p>
     </footer>
   </main>
+
+  <!-- a foto inteira, sem corte, ao tocar na capa -->
+  <div class="foto-cheia" id="foto-cheia" hidden>
+    <img id="foto-cheia-img" alt="">
+    <p>Toque para fechar</p>
+  </div>
 
   <div class="aviso" id="aviso" role="status"></div>
   <script src="convite.js"></script>

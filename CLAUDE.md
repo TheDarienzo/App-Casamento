@@ -104,7 +104,10 @@ estado e a base — só os cadastros que este aparelho mudou.
   `teste-todas-as-telas.mjs` (uma alteração em cada lista, config e convite,
   nos dois sentidos) e `teste-tempo-real.mjs` (app + API local de verdade).
   `teste-login.mjs` (criar conta com e-mail, sair, esqueci minha senha,
-  link de recuperação, senha nova — contra a API local com `MAIL_DEBUG=1`).
+  link de recuperação, senha nova — contra a API local com `MAIL_DEBUG=1`)
+  e `teste-convite.mjs` (página pública do convite: capa, busca, resposta,
+  link pessoal de quem já respondeu — cria os dados no banco local e desvia
+  a chamada da API de produção para a local).
   Todos têm de passar antes de publicar. Para a API local: Postgres em
   `127.0.0.1:5499` (initdb como usuário não-root) e
   `DATABASE_URL=postgresql://postgres@127.0.0.1:5499/casamento PORT=8125 MAIL_DEBUG=1 node api/servidor.js`;

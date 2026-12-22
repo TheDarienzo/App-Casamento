@@ -61,6 +61,16 @@
     });
   }
 
+  // troca o número só quando muda, com um pulso curto
+  function mostrarNumero(id, valor) {
+    const el = $(id);
+    if (el.textContent === valor) return;
+    el.textContent = valor;
+    el.classList.remove("pulsa");
+    void el.offsetWidth; // reinicia a animação
+    el.classList.add("pulsa");
+  }
+
   function atualizarContagem() {
     const alvo = dataDoCasamento();
     if (!alvo || isNaN(alvo)) return;
@@ -74,9 +84,9 @@
     const horas = Math.floor(resta / 36e5);
     resta -= horas * 36e5;
     const min = Math.floor(resta / 6e4);
-    $("#cd-dias").textContent = dias;
-    $("#cd-horas").textContent = String(horas).padStart(2, "0");
-    $("#cd-min").textContent = String(min).padStart(2, "0");
+    mostrarNumero("#cd-dias", String(dias));
+    mostrarNumero("#cd-horas", String(horas).padStart(2, "0"));
+    mostrarNumero("#cd-min", String(min).padStart(2, "0"));
     $("#contagem").hidden = false;
   }
 
@@ -114,20 +124,47 @@
 
   function montar() {
     const nomes = [convite.noiva, convite.noivo].filter(Boolean).join(" & ");
-    $("#capa-nomes").textContent = convite.titulo || nomes || "Nosso Casamento";
+    const capaNomes = $("#capa-nomes");
+    if (convite.titulo) {
+      capaNomes.textContent = convite.titulo;
+    } else if (convite.noiva && convite.noivo) {
+      // os dois nomes um sobre o outro, com o "&" em dourado no meio
+      capaNomes.innerHTML =
+        `<span class="nome">${escapar(convite.noiva)}</span>` +
+        `<span class="e">&amp;</span>` +
+        `<span class="nome">${escapar(convite.noivo)}</span>`;
+    } else {
+      capaNomes.textContent = nomes || "Nosso Casamento";
+    }
     $("#rodape-nomes").textContent = nomes;
+    const dataRodape = dataDoCasamento();
+    $("#rodape-fina").textContent = dataRodape && !isNaN(dataRodape)
+      ? `${String(dataRodape.getDate()).padStart(2, "0")} · ${String(dataRodape.getMonth() + 1).padStart(2, "0")} · ${dataRodape.getFullYear()}`
+      : "";
+    const iniciais = [convite.noiva, convite.noivo].filter(Boolean).map((n) => n.trim()[0].toUpperCase());
+    $("#rodape-monograma").textContent = iniciais.length === 2 ? `${iniciais[0]} & ${iniciais[1]}` : "";
     document.title = (nomes || "Nosso Casamento") + " — Convite";
 
     if (convite.foto) {
       $("#capa-img").src = convite.foto;
       $("#capa-img").alt = "Foto de " + nomes;
+      $("#foto-cheia-img").src = convite.foto;
+      $("#foto-cheia-img").alt = "Foto de " + nomes;
       $("#capa-foto").hidden = false;
     }
 
     const alvo = dataDoCasamento();
     if (alvo && !isNaN(alvo)) {
-      const hora = alvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      $("#capa-data").textContent = `${porExtenso(alvo)}, às ${hora}`;
+      // dia grande, mês em itálico e ano, como numa papelaria
+      const semana = alvo.toLocaleDateString("pt-BR", { weekday: "long" });
+      const mes = alvo.toLocaleDateString("pt-BR", { month: "long" });
+      const hora = alvo.getMinutes() === 0
+        ? `${alvo.getHours()}h`
+        : alvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      $("#capa-data").innerHTML =
+        `<span class="data-semana">${escapar(semana)}</span>` +
+        `<span class="data-linha"><b>${alvo.getDate()}</b><i>${escapar(mes)}</i><em>${alvo.getFullYear()}</em></span>` +
+        `<span class="data-hora">às ${escapar(hora)}</span>`;
       atualizarContagem();
       setInterval(atualizarContagem, 30000);
     }
@@ -206,10 +243,11 @@
   function abrirResposta(dados) {
     convidado = dados;
     $("#convidado-nome").textContent = dados.nome;
+    // o número já conta com a própria pessoa: deixar isso claro
     $("#convidado-vagas").textContent =
       dados.pessoas === 1
         ? "Seu convite é para 1 pessoa"
-        : `Seu convite é para até ${dados.pessoas} pessoas`;
+        : `Seu convite é para até ${dados.pessoas} pessoas, contando com você`;
 
     // se já respondeu, começa com a resposta anterior preenchida
     vaiComparecer = dados.respondeu ? dados.confirmado : null;
@@ -277,29 +315,42 @@
         recado: $("#recado").value.trim(),
       });
       convidado.respondeu = true;
+      convidado.respondidoEm = new Date().toISOString();
       convidado.confirmado = vaiComparecer;
       convidado.pessoasConfirmadas = vaiComparecer ? pessoas : 0;
       convidado.recado = $("#recado").value.trim();
-      mostrarPronto();
+      mostrarPronto(false);
     } catch (e) {
       erro.textContent = e.aviso || "Não foi possível enviar agora. Tente de novo.";
       btn.disabled = false;
     }
   }
 
-  function mostrarPronto() {
+  // Depois de enviar — ou ao abrir o link de novo (anterior = true): mostra
+  // a resposta que ficou gravada, com a data e o recado.
+  function mostrarPronto(anterior) {
+    const quando = convidado && convidado.respondidoEm ? new Date(convidado.respondidoEm) : null;
+    const data = quando && !isNaN(quando)
+      ? quando.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })
+      : "";
+    const nome = convidado ? convidado.nome.split(" ")[0] : "";
+    $("#pronto-super").textContent = anterior ? `${nome}, você já respondeu` : "Resposta enviada";
+    $("#pronto-icone").dataset.tipo = vaiComparecer ? "sim" : "nao";
     if (vaiComparecer) {
-      $("#pronto-icone").textContent = "🎉";
       $("#pronto-titulo").textContent = "Presença confirmada!";
       $("#pronto-texto").textContent =
-        pessoas === 1
-          ? "Anotamos 1 pessoa. Estamos ansiosos para ver você!"
-          : `Anotamos ${pessoas} pessoas. Estamos ansiosos para ver vocês!`;
+        (pessoas === 1 ? "Anotamos 1 pessoa" : `Anotamos ${pessoas} pessoas`) +
+        (anterior && data ? `, em ${data}` : "") +
+        ". Estamos ansiosos para ver " + (pessoas === 1 ? "você!" : "vocês!");
     } else {
-      $("#pronto-icone").textContent = "💛";
-      $("#pronto-titulo").textContent = "Obrigado por avisar";
-      $("#pronto-texto").textContent = "Vamos sentir sua falta. Obrigado pelo carinho!";
+      $("#pronto-titulo").textContent = anterior ? "Você avisou que não poderá ir" : "Obrigado por avisar";
+      $("#pronto-texto").textContent =
+        (anterior && data ? `Resposta registrada em ${data}. ` : "") +
+        "Vamos sentir sua falta. Obrigado pelo carinho!";
     }
+    const recado = convidado && convidado.recado ? convidado.recado.trim() : "";
+    $("#pronto-recado").textContent = recado ? `“${recado}”` : "";
+    $("#pronto-recado").hidden = !recado;
     mostrarPasso("pronto");
   }
 
@@ -351,11 +402,22 @@
     mostrarPasso("resposta");
   });
 
+  // a foto inteira, sem corte, ao tocar na capa
+  $("#btn-foto").addEventListener("click", () => {
+    $("#foto-cheia").hidden = false;
+  });
+  $("#foto-cheia").addEventListener("click", () => {
+    $("#foto-cheia").hidden = true;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("#foto-cheia").hidden = true;
+  });
+
   $("#btn-copiar-pix").addEventListener("click", async () => {
     const chave = convite.pixChave || "";
     try {
       await navigator.clipboard.writeText(chave);
-      aviso("Chave Pix copiada ✅");
+      aviso("Chave Pix copiada");
     } catch {
       aviso("Copie a chave: " + chave);
     }
@@ -391,7 +453,7 @@
         if (dados.respondeu) {
           vaiComparecer = dados.confirmado;
           pessoas = dados.pessoasConfirmadas > 0 ? dados.pessoasConfirmadas : 1;
-          mostrarPronto();
+          mostrarPronto(true);
         }
         return;
       } catch {
