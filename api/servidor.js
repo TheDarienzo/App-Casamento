@@ -422,7 +422,14 @@ async function tratar(req, res) {
   }
 
   if (req.method !== "POST") {
-    return json({ app: "Nosso Casamento", status: "ok", aviso: "Esta é a API de sincronização; o aplicativo fica no endereço publicado." });
+    // diagnóstico sem segredo: diz o que está configurado, nunca o valor
+    return json({
+      app: "Nosso Casamento",
+      status: "ok",
+      aviso: "Esta é a API de sincronização; o aplicativo fica no endereço publicado.",
+      turnstile: Boolean(TURNSTILE_SECRET_KEY),
+      email: Boolean(BREVO_API_KEY && MAIL_FROM),
+    });
   }
 
   if (url.pathname === "/admin/importar") {
