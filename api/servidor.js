@@ -296,6 +296,8 @@ async function importar(tabelas) {
       }
       resultado[tabela] = gravadas;
     }
+    // a cópia de segurança em casamentos.estado é refeita a partir das tabelas
+    await cliente.query("update casamentos set estado = (ler_estado(id))->'estado'");
     for (const seq of ["historico_id_seq", "acessos_convite_id_seq", "tentativas_login_id_seq"]) {
       const tabela = seq.replace("_id_seq", "");
       await cliente.query(`select setval('${seq}', greatest((select coalesce(max(id), 0) from ${tabela}), 1))`);
