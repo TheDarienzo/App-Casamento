@@ -1,8 +1,8 @@
 // O servidor recusa gravação de versão antiga (426): o app avisa, procura a
 // atualização e NÃO perde o que foi alterado (fica pendente e sobe depois).
 import { chromium } from "playwright-core";
-const API = "https://rgxkmntpdbvvqcwksrwl.supabase.co/functions/v1/app/api";
-const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" });
+const API = "https://api-production-43ecdcb3.up.railway.app/api";
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const resultados = [];
 const checa = (nome, ok, detalhe) => { resultados.push(ok); console.log(`${ok ? "✅" : "❌"} ${nome}${detalhe ? " — " + detalhe : ""}`); };
 const estado = { config: { noiva: "Rayane", noivo: "Lucas", data: "2027-04-21T16:00", local: "", foto: "" },

@@ -2,8 +2,8 @@
 // confere que não há tela em branco nem duas telas sobrepostas, e que o
 // estado final é sempre o certo — inclusive com toques rápidos seguidos.
 import { chromium } from "playwright-core";
-const API = "https://rgxkmntpdbvvqcwksrwl.supabase.co/functions/v1/app/api";
-const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" });
+const API = "https://api-production-43ecdcb3.up.railway.app/api";
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const resultados = [];
 const checa = (nome, ok, detalhe) => { resultados.push(ok); console.log(`${ok ? "✅" : "❌"} ${nome}${detalhe ? " — " + detalhe : ""}`); };
 

@@ -2,9 +2,9 @@
 // dados do casal e do convite; o Lucas abre com a cópia velha e, num segundo
 // cenário, com alterações próprias sem conexão em cada lista.
 import { chromium } from "playwright-core";
-const API = "https://rgxkmntpdbvvqcwksrwl.supabase.co/functions/v1/app/api";
+const API = "https://api-production-43ecdcb3.up.railway.app/api";
 const LISTAS = ["convidados", "itens", "padrinhos", "fornecedores", "presentes", "notas"];
-const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" });
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const resultados = [];
 const checa = (nome, ok, detalhe) => { resultados.push(ok); console.log(`${ok ? "✅" : "❌"} ${nome}${detalhe ? " — " + detalhe : ""}`); };
 

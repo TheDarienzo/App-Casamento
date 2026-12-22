@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const VERSAO_APP = "32";
+  const VERSAO_APP = "33";
   const STORAGE_KEY = "nosso-casamento-v1";
   const CASAL_KEY = "nosso-casamento-casal";
   // bilhete de sessão assinado pelo servidor (substitui guardar o código do casal)
@@ -15,7 +15,19 @@
 
   // API de sincronização (Edge Function no Supabase). O app pode estar
   // hospedado em qualquer lugar (Cloudflare Pages, GitHub Pages, …).
-  const API_URL = "https://rgxkmntpdbvvqcwksrwl.supabase.co/functions/v1/app/api";
+  // Endereço da API (serviço "api" do projeto no Railway). Em testes
+  // locais, dá para apontar para outro endereço guardando
+  // "nosso-casamento-api" no localStorage — só vale em localhost.
+  const API_BASE = (() => {
+    const padrao = "https://api-production-43ecdcb3.up.railway.app";
+    try {
+      const local = location.hostname === "localhost" && localStorage.getItem("nosso-casamento-api");
+      return local || padrao;
+    } catch {
+      return padrao;
+    }
+  })();
+  const API_URL = API_BASE + "/api";
 
   const estadoInicial = () => ({
     config: { noiva: "", noivo: "", data: "", local: "", foto: "" },
@@ -1741,7 +1753,8 @@
       throw erro;
     }
     if (dados && dados.token) guardarToken(dados.token);
-    if (dados && dados.canal) conectarTempoReal(dados.canal);
+    // com sessão válida, liga o tempo real (uma vez; ele se mantém sozinho)
+    if (dados && temSessao() && !conexao && !conectando) conectarTempoReal();
     return dados;
   }
 
@@ -1858,96 +1871,77 @@
 
   /* ---------- tempo real ---------- */
 
-  // O servidor avisa por um canal do Realtime sempre que alguém do casal
-  // grava algo (ou um convidado confirma presença). O aviso não traz dado
-  // nenhum — só "mudou" — e o app busca na hora pela API, com a sessão.
-  // A verificação a cada 7 s continua como rede de segurança.
-  //
-  // Conversa direto com o protocolo do Realtime (Phoenix): entrar no canal,
-  // bater o coração a cada 25 s, ouvir as mensagens. Sem biblioteca.
-  //
-  // A chave abaixo é a chave pública do projeto: serve só para abrir a
-  // conexão. As tabelas têm RLS sem policies, então ela não lê nada.
-  const CHAVE_PUBLICA = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJneGttbnRwZGJ2dnFjd2tzcndsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczMTQ1MDQsImV4cCI6MjEwMjg5MDUwNH0.a_4i1ZTKiEKQoBpLsSOSyd5rBCLlixS6YLKlNHxiW_w";
-  const TEMPO_REAL_URL = "wss://rgxkmntpdbvvqcwksrwl.supabase.co/realtime/v1/websocket?apikey=" + CHAVE_PUBLICA + "&vsn=1.0.0";
-  let canalAtual = "";
-  let conexao = null;
-  let aoVivo = false;         // entrou no canal e está ouvindo
-  let batimento = null;
-  let refMensagem = 0;
+  // O servidor avisa por Server-Sent Events sempre que alguém do casal grava
+  // algo (ou um convidado confirma presença). O aviso não traz dado nenhum —
+  // só "mudou" — e o app busca na hora pela API, com a sessão. A conexão
+  // abre com um bilhete curto (2 minutos) pedido à API, para o bilhete de
+  // sessão nunca ir numa URL. O ciclo de 7 s continua como rede de segurança.
+  let conexao = null;         // EventSource aberto
+  let conectando = false;     // pedindo o bilhete / abrindo
+  let aoVivo = false;         // conectado e ouvindo
   let tentativasConexao = 0;
   let religar = null;
 
-  function mandarAoCanal(topic, event, payload) {
-    if (!conexao || conexao.readyState !== 1) return;
-    refMensagem++;
-    try { conexao.send(JSON.stringify({ topic, event, payload, ref: String(refMensagem) })); } catch {}
+  function esperarEReligar() {
+    // tenta de novo, esperando cada vez mais (1 s, 2 s, 4 s… até 30 s)
+    const espera = Math.min(30000, 1000 * 2 ** Math.min(tentativasConexao++, 5));
+    clearTimeout(religar);
+    religar = setTimeout(conectarTempoReal, espera);
   }
 
-  function conectarTempoReal(canal) {
-    if (!canal || !temSessao() || typeof WebSocket === "undefined") return;
-    // já conectado (ou conectando) neste canal: nada a fazer
-    if (canal === canalAtual && conexao && conexao.readyState <= 1) return;
-    desconectarTempoReal();
-    canalAtual = canal;
-    let ws;
-    try { ws = new WebSocket(TEMPO_REAL_URL); } catch { return; }
-    conexao = ws;
-    ws.onopen = () => {
-      if (conexao !== ws) return;
-      mandarAoCanal("realtime:" + canal, "phx_join", {
-        config: { broadcast: { self: false, ack: false }, presence: { key: "" }, postgres_changes: [], private: false },
-      });
-      batimento = setInterval(() => mandarAoCanal("phoenix", "heartbeat", {}), 25000);
-    };
-    ws.onmessage = (e) => {
-      if (conexao !== ws) return;
-      let m;
-      try { m = JSON.parse(e.data); } catch { return; }
-      if (m.event === "phx_reply" && m.topic === "realtime:" + canal) {
-        const ok = m.payload && m.payload.status === "ok";
-        if (ok !== aoVivo) { aoVivo = ok; renderSync(); }
-        if (ok) tentativasConexao = 0;
-        return;
-      }
-      if (m.event === "broadcast" && m.payload && m.payload.event === "mudou") {
+  async function conectarTempoReal() {
+    if (!temSessao() || typeof EventSource === "undefined") return;
+    if (conexao || conectando) return;
+    conectando = true;
+    clearTimeout(religar);
+    try {
+      const r = await api({ op: "bilhete_eventos", ...credencial() });
+      if (!r || !r.bilhete || !temSessao()) return;
+      const es = new EventSource(API_URL + "/eventos?bilhete=" + encodeURIComponent(r.bilhete));
+      conexao = es;
+      es.onopen = () => {
+        if (conexao !== es) return;
+        tentativasConexao = 0;
+        if (!aoVivo) { aoVivo = true; renderSync(); }
+      };
+      es.addEventListener("mudou", () => {
         // alguém gravou: busca agora em vez de esperar o próximo ciclo
-        puxarSeMudou();
-      }
-    };
-    ws.onclose = () => {
-      if (conexao !== ws) return;
-      clearInterval(batimento);
-      conexao = null;
-      if (aoVivo) { aoVivo = false; renderSync(); }
-      // tenta de novo, esperando cada vez mais (1 s, 2 s, 4 s… até 30 s)
-      const espera = Math.min(30000, 1000 * 2 ** Math.min(tentativasConexao++, 5));
-      clearTimeout(religar);
-      religar = setTimeout(() => conectarTempoReal(canalAtual), espera);
-    };
-    ws.onerror = () => {};
+        if (conexao === es) puxarSeMudou();
+      });
+      es.onerror = () => {
+        // o bilhete venceu ou a rede caiu: fecha e abre de novo, com bilhete novo
+        if (conexao !== es) return;
+        es.close();
+        conexao = null;
+        if (aoVivo) { aoVivo = false; renderSync(); }
+        esperarEReligar();
+      };
+    } catch {
+      esperarEReligar();
+    } finally {
+      conectando = false;
+    }
   }
 
   function desconectarTempoReal() {
     clearTimeout(religar);
-    clearInterval(batimento);
     if (aoVivo) { aoVivo = false; renderSync(); }
     if (conexao) {
-      const ws = conexao;
+      const es = conexao;
       conexao = null;
-      try { ws.close(); } catch {}
+      try { es.close(); } catch {}
     }
   }
 
   // ao voltar para o app (ou a rede voltar), religa se a conexão caiu
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && canalAtual && !conexao) {
+    if (document.visibilityState === "visible" && !conexao) {
       tentativasConexao = 0;
-      conectarTempoReal(canalAtual);
+      conectarTempoReal();
     }
   });
   window.addEventListener("online", () => {
-    if (canalAtual && !conexao) { tentativasConexao = 0; conectarTempoReal(canalAtual); }
+    if (!conexao) { tentativasConexao = 0; conectarTempoReal(); }
   });
 
   function guardarCasal(codigo, bilhete) {
@@ -1958,7 +1952,6 @@
     } catch {}
     if (!codigo) {
       guardarBase(null);
-      canalAtual = "";
       desconectarTempoReal();
     }
     if (bilhete !== undefined) {

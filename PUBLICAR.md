@@ -70,13 +70,15 @@ dos dois são somadas, sem perder nada.
 
 - **Página do app**: estes arquivos (HTML/CSS/JS) — no Railway (projeto
   `casamento`, publica a cada push) e, de reserva, no Cloudflare Workers.
-- **Backend**: projeto Supabase `App-Casamento`, Edge Function `app`
-  (API de sincronização) + tabela `casamentos`.
-- O endereço da API está fixado em `js/app.js` (constante `API_URL`).
+- **Backend**: serviços `api` (Node, pasta `api/`) e `Postgres` no mesmo
+  projeto do Railway. A `api` aplica sozinha os arquivos de `api/sql/`
+  que ainda não rodaram quando sobe.
+- O endereço da API está fixado em `js/app.js` (`API_BASE`), em
+  `convite/convite.js` e na CSP do `_headers`.
 - Os endereços autorizados a chamar a API ficam em
   `configuracao.origens_permitidas`, no Supabase. Endereço fora da lista
   abre a página mas não sincroniza.
 
-> Por que não servir a página direto do Supabase? Por política da
-> plataforma, Edge Functions reescrevem `text/html` para `text/plain` —
-> elas são só para APIs. A página precisa de um host de estáticos.
+> O Supabase (projeto `App-Casamento`) hospedou banco e API até 22/12/2026.
+> Os dados foram trazidos para o Railway; ele fica congelado por um tempo,
+> só como cópia, antes de ser desligado.

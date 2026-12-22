@@ -1,8 +1,17 @@
 # Nosso Casamento — regras do projeto
 
 PWA de planejamento de casamento (Rayane & Lucas). HTML/CSS/JS puro, sem
-framework e sem build. Página hospedada no Cloudflare Workers; dados no
-Supabase (projeto `rgxkmntpdbvvqcwksrwl`, plano gratuito).
+framework e sem build. Tudo no **Railway**, projeto `casamento`:
+
+- `app` — serviço Website (site estático na CDN): os arquivos da raiz.
+- `api` — serviço Node (`api/`), só o módulo `http` e o driver `pg`:
+  `POST /api` com as operações, `GET /api/eventos` (tempo real por SSE),
+  `POST /admin/importar` (carga única).
+- `Postgres` — banco do projeto, alcançado só pela `api` pela rede privada.
+
+O Supabase (projeto `rgxkmntpdbvvqcwksrwl`) foi a hospedagem anterior do
+banco e da API; os dados foram trazidos em 22/12/2026 e ele fica só como
+cópia congelada por um tempo.
 
 ## Banco de dados — regra principal
 
@@ -32,7 +41,8 @@ atualizado_em timestamptz not null default now()   -- trigger marcar_atualizacao
 apagado_em    timestamptz                          -- soft delete
 ```
 
-- **RLS ligado, sem policies.** Só a Edge Function (service role) acessa.
+- Só a `api` alcança o banco (rede privada do Railway); não há papéis
+  públicos nem RLS.
 - **Exclusão é sempre soft delete** (`apagado_em`), nunca `delete`: o
   registro some da tela mas continua recuperável, e a exclusão se propaga
   entre os aparelhos.
@@ -40,12 +50,16 @@ apagado_em    timestamptz                          -- soft delete
 
 ### Ao adicionar tabela ou coluna, atualizar junto
 
-1. Migração em `supabase/migrations/` **e** aplicada no projeto (as duas
-   coisas — o arquivo local sozinho não vale).
+1. Arquivo novo em `api/sql/` (`NNN_nome.sql`, ordem alfabética). A `api`
+   aplica os arquivos que faltam ao subir, um por transação, e anota em
+   `migracoes`. Nunca editar um arquivo já aplicado: faça outro.
 2. `ler_estado(uuid)` — monta o JSON que o app espera, lendo das tabelas.
 3. `salvar_estado(uuid, jsonb)` — grava cada cadastro na sua linha.
 4. `js/app.js` — o formato do estado e as telas.
-5. Rodar `node scripts/subir-versao.mjs` antes de gerar o zip.
+5. Rodar `node scripts/subir-versao.mjs` antes de publicar.
+
+`supabase/migrations/` é o histórico da época do Supabase; `api/sql/001_esquema.sql`
+é o esquema inteiro consolidado, de onde se parte agora.
 
 ### Regras das funções de gravação
 
@@ -56,9 +70,11 @@ apagado_em    timestamptz                          -- soft delete
 - Valor vindo do aparelho passa por `para_inteiro` / `para_booleano` /
   `para_data` / `para_tempo`: dado inválido vira padrão em vez de derrubar
   o salvamento.
-- Toda função nova: `set search_path = public`, e `revoke execute … from
-  anon, authenticated, public` + `grant execute … to service_role`. Sem
-  isso qualquer um com a chave pública do projeto chama pelo `/rest/v1/rpc/`.
+- Toda função nova: `set search_path = public` (ou `public, extensions`
+  quando usa o pgcrypto, que mora no schema `extensions`).
+- Os ids dos cadastros são únicos no banco inteiro (chave primária), não
+  por casal — o app gera ids aleatórios, e a cláusula `where casal_id`
+  impede um casal de escrever na linha de outro.
 
 ## Sincronização entre celulares — regras que não podem quebrar
 
@@ -77,13 +93,18 @@ estado e a base — só os cadastros que este aparelho mudou.
   abaixo de `configuracao.versao_minima_gravacao`; leitura continua. Ao
   mudar o formato do envio, subir esse mínimo junto com a versão.
 - Tempo real: depois de cada gravação (e de cada confirmação de convidado)
-  a Edge Function manda um aviso vazio pelo Realtime, canal
-  `casal-<hash>`; o app busca pela API ao receber. O ciclo de 7 s continua
-  como rede de segurança. A CSP precisa liberar `wss://…supabase.co`.
+  a `api` faz `pg_notify('mudou', …)` e entrega por Server-Sent Events em
+  `GET /api/eventos`. O app pede um bilhete curto (`op: bilhete_eventos`,
+  2 min) para abrir o EventSource — o bilhete de sessão nunca vai na URL.
+  O ciclo de 7 s continua como rede de segurança. Em `localhost`, o app
+  aceita outro endereço de API em `localStorage["nosso-casamento-api"]`.
 - Testes de referência em `testes/`: `teste-abertura.mjs` (cópia velha ao
-  abrir, resposta durante edição, edição sem conexão) e
+  abrir, resposta durante edição, edição sem conexão),
   `teste-todas-as-telas.mjs` (uma alteração em cada lista, config e convite,
-  nos dois sentidos). Todos têm de passar antes de publicar.
+  nos dois sentidos) e `teste-tempo-real.mjs` (app + API local de verdade).
+  Todos têm de passar antes de publicar. Para a API local: Postgres em
+  `127.0.0.1:5499` (initdb como usuário não-root) e
+  `DATABASE_URL=postgresql://postgres@127.0.0.1:5499/casamento PORT=8125 node api/servidor.js`.
 
 ## Aplicativo
 
@@ -121,16 +142,22 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
 
 ## Publicação
 
-O app é publicado pelo **Railway** (projeto `casamento`, serviço `app`,
-tipo Website) **a cada push** na branch `claude/wedding-planning-pwa-enalk1`
-— por isso só entra na branch trabalho terminado, com
-`node scripts/subir-versao.mjs` rodado e os testes de `testes/` passando.
-O `_headers` da raiz vale lá também. **Nenhum arquivo de 0 bytes no
-repositório**: um arquivo vazio deixa o envio do release do Website num
-laço infinito, sem mensagem de erro (aconteceu com `test-criar3.mjs`).
-O Cloudflare
-(`casamento.darienzoxd.workers.dev`, zip em *Upload assets*) fica de
-reserva. Detalhes em `PUBLICAR.md`.
+Tudo é publicado pelo **Railway a cada push** na branch
+`claude/wedding-planning-pwa-enalk1`: o serviço `app` (Website) sobe os
+arquivos da raiz e o serviço `api` reconstrói a partir de `api/`. Por isso
+só entra na branch trabalho terminado, com `node scripts/subir-versao.mjs`
+rodado e os testes de `testes/` passando. O `_headers` da raiz vale no
+Website. **Nenhum arquivo de 0 bytes no repositório**: um arquivo vazio
+deixa o envio do release do Website num laço infinito, sem mensagem de
+erro (aconteceu com `test-criar3.mjs`). O Cloudflare
+(`casamento.darienzoxd.workers.dev`) fica de reserva. Detalhes em
+`PUBLICAR.md`.
+
+Endereços: app `https://app-production-ee3008d8.up.railway.app` (e
+`casamento.rayanestore.com.br`), API
+`https://api-production-43ecdcb3.up.railway.app`. O endereço da API está
+fixo em `js/app.js` (`API_BASE`), em `convite/convite.js` e na CSP do
+`_headers` (`connect-src`).
 
 A API só responde aos endereços listados em
 `configuracao.origens_permitidas`. **Endereço novo do app (domínio

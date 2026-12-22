@@ -4,9 +4,9 @@
 // O stub da API imita o salvar_estado real: grava linha por linha o que
 // chega, não apaga o que não veio, e devolve tudo somado.
 import { chromium } from "playwright-core";
-const API = "https://rgxkmntpdbvvqcwksrwl.supabase.co/functions/v1/app/api";
+const API = "https://api-production-43ecdcb3.up.railway.app/api";
 const LISTAS = ["convidados", "itens", "padrinhos", "fornecedores", "presentes", "notas"];
-const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" });
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 
 function estadoBase() {
   return {

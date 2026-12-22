@@ -7,7 +7,7 @@
 (() => {
   "use strict";
 
-  const API_URL = "https://rgxkmntpdbvvqcwksrwl.supabase.co/functions/v1/app/api";
+  const API_URL = "https://api-production-43ecdcb3.up.railway.app/api";
   // apelido público do casamento; o código do casal nunca aparece por aqui
   const APELIDO = "rayane-e-lucas";
 

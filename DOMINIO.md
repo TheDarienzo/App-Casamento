@@ -13,7 +13,7 @@ registro.br — não é preciso mudar os servidores de nome nem levar o
 **Nada.** Os arquivos carregam por caminho relativo, o `manifest` usa
 `start_url: "./"`, o link pessoal de cada convidado é montado a partir do
 endereço aberto no navegador (`enderecoConvite()` em `js/app.js`) e a CSP
-usa `'self'`. Só o endereço da API (Supabase) é fixo, e ele não muda.
+usa `'self'`. Só o endereço da API (`api-production-43ecdcb3.up.railway.app`) é fixo, e ele não muda.
 
 ## Passo único — dois registros no registro.br
 
@@ -45,7 +45,7 @@ zona** (se a zona for gerida em outro lugar, é lá que se cria):
 
 ## Endereços liberados na API
 
-`configuracao.origens_permitidas` (Supabase):
+`configuracao.origens_permitidas` (no Postgres do Railway):
 
 ```
 https://casamento.darienzoxd.workers.dev          Cloudflare (reserva)
