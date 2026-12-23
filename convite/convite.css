@@ -511,7 +511,7 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 55%;
+  object-position: 50% 18%; /* o recorte pega os rostos, não os pés */
   display: block;
 }
 .foto-fecho::before,
