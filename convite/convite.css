@@ -137,13 +137,14 @@ button { cursor: pointer; }
   background: none;
   cursor: pointer;
   transform-style: preserve-3d;
-  animation: chega 0.9s var(--suave) both, flutua 4s ease-in-out 0.9s infinite alternate;
+  animation: chega 0.9s var(--suave) both, flutua 4s ease-in-out 0.9s infinite;
   transition: transform 0.5s var(--suave);
   -webkit-tap-highlight-color: transparent;
 }
+/* começa e termina parado, para não dar salto ao emendar com a chegada */
 @keyframes flutua {
-  from { transform: translateY(-4px); }
-  to { transform: translateY(4px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 .envelope > span { position: absolute; display: block; }
 .env-verso {
@@ -226,21 +227,25 @@ button { cursor: pointer; }
   font-family: var(--font-display);
   font-style: italic;
   font-size: 1.05rem;
-  display: grid;
+  line-height: 1;
   place-items: center;
   transition: transform 0.35s var(--suave), opacity 0.3s;
 }
-.env-selo:empty { display: none; }
+/* mesma especificidade da regra geral dos pedaços, senão vira block e o
+   monograma sobe para o alto do selo */
+.envelope .env-selo { display: grid; }
+.envelope .env-selo:empty { display: none; }
 
-/* abrindo: aba sobe, selo some, cartão sai do bolso; depois tudo se afasta */
-.abrindo .envelope { animation: none; }
+/* abrindo: aba sobe, selo some, cartão sai do bolso; depois tudo se afasta.
+   As animações dos textos e do envelope saem antes, senão elas vencem a
+   transição de opacidade e transform. */
 .abrindo .env-aba { transform: rotateX(-180deg); z-index: 0; }
 .abrindo .env-selo { transform: scale(0.5); opacity: 0; }
 .abrindo .env-carta { transform: translateY(-64%) scale(1.06); }
 .abrindo .envelope-dica,
-.abrindo .envelope-super { opacity: 0; }
+.abrindo .envelope-super { animation: none; opacity: 0; }
 .saindo { opacity: 0; pointer-events: none; }
-.saindo .envelope { transform: translateY(-30px) scale(1.12); }
+.saindo .envelope { animation: none; transform: translateY(-30px) scale(1.12); }
 
 /* ---------- capa ---------- */
 

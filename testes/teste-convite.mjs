@@ -20,7 +20,7 @@ const texto = (p, sel) => p.$eval(sel, (e) => e.textContent.trim());
 
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const gerador = await b.newPage({ viewport: { width: 300, height: 400 } });
-await gerador.setContent('<div style="width:300px;height:400px;background:linear-gradient(#9fb48a,#3b5230)"></div>');
+await gerador.setContent('<body style="margin:0"><div style="width:300px;height:400px;background:linear-gradient(#9fb48a,#3b5230)"></div></body>');
 const foto = "data:image/jpeg;base64," + (await gerador.screenshot({ type: "jpeg", quality: 60 })).toString("base64");
 await gerador.close();
 
