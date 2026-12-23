@@ -160,7 +160,7 @@
 
   /* ---------- montagem da página ---------- */
 
-  function montar() {
+  function montar(paraNome) {
     const nomes = [convite.noiva, convite.noivo].filter(Boolean).join(" & ");
     const capaNomes = $("#capa-nomes");
     if (convite.titulo) {
@@ -255,15 +255,17 @@
     let jaAbriu = false;
     try { jaAbriu = sessionStorage.getItem("convite-aberto") === "1"; } catch {}
     if (jaAbriu) $("#pagina").hidden = false;
-    else mostrarEnvelope(nomes);
+    else mostrarEnvelope(nomes, paraNome);
   }
 
   /* ---------- envelope ---------- */
 
-  function mostrarEnvelope(nomes) {
+  // paraNome: a família do link pessoal, escrita no envelope
+  function mostrarEnvelope(nomes, paraNome) {
     $("#env-nomes").textContent = nomes || "Nosso Casamento";
     $("#env-data").textContent = $("#rodape-fina").textContent;
     $("#env-selo").textContent = $("#rodape-monograma").textContent.replace(/\s/g, "");
+    $("#env-para").textContent = paraNome ? "Para " + paraNome : "";
     $("#envelope").hidden = false;
   }
 
@@ -520,24 +522,25 @@
       semConvite("Este convite ainda não foi publicado pelos noivos.");
       return;
     }
-    montar();
-
-    // link pessoal: o endereço traz o código da família
+    // link pessoal: o endereço traz o código da família. Ela é buscada
+    // antes de montar, para o envelope já vir com o nome escrito.
     const codigo = (location.hash || "").replace("#", "").trim();
+    let familia = null;
     if (codigo) {
-      try {
-        const dados = await api({ op: "convite_convidado", codigo });
-        abrirResposta(dados);
-        if (dados.respondeu) {
-          vaiComparecer = dados.confirmado;
-          pessoas = dados.pessoasConfirmadas > 0 ? dados.pessoasConfirmadas : 1;
-          mostrarPronto(true);
-        }
-        return;
-      } catch {
-        aviso("Não encontramos esse convite; procure pelo nome");
-      }
+      try { familia = await api({ op: "convite_convidado", codigo }); } catch {}
     }
+    montar(familia ? familia.nome : "");
+
+    if (familia) {
+      abrirResposta(familia);
+      if (familia.respondeu) {
+        vaiComparecer = familia.confirmado;
+        pessoas = familia.pessoasConfirmadas > 0 ? familia.pessoasConfirmadas : 1;
+        mostrarPronto(true);
+      }
+      return;
+    }
+    if (codigo) aviso("Não encontramos esse convite; procure pelo nome");
     mostrarPasso("busca");
   })();
 })();

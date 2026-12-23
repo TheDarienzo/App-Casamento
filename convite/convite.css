@@ -101,13 +101,13 @@ button { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 30px;
+  gap: 34px;
   padding: 24px;
   background-color: var(--ivory);
   background-image:
     radial-gradient(ellipse 90% 40% at 50% -5%, rgba(212, 180, 106, 0.26), transparent 60%),
     radial-gradient(ellipse 70% 30% at 100% 100%, rgba(201, 138, 128, 0.14), transparent 55%);
-  perspective: 1200px;
+  perspective: 1100px;
   transition: opacity 0.5s ease;
 }
 .envelope-tela[hidden] { display: none; }
@@ -128,16 +128,22 @@ button { cursor: pointer; }
   50% { opacity: 1; }
 }
 
+/* textura de papel só com gradientes: fios finos, sem filtro */
 .envelope {
+  --papel:
+    repeating-linear-gradient(0deg, rgba(70, 58, 34, 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4px);
+  --forro: repeating-linear-gradient(135deg, rgba(125, 144, 112, 0.22) 0 2px, transparent 2px 9px);
   position: relative;
-  width: min(84vw, 340px);
-  aspect-ratio: 1.42;
+  width: min(86vw, 350px);
+  aspect-ratio: 1.45;
   border: 0;
   padding: 0;
   background: none;
   cursor: pointer;
   transform-style: preserve-3d;
-  animation: chega 0.9s var(--suave) both, flutua 4s ease-in-out 0.9s infinite;
+  rotate: -1.5deg; /* pousado na mesa, não alinhado na régua */
+  animation: chega 0.9s var(--suave) both, flutua 5s ease-in-out 0.9s infinite;
   transition: transform 0.5s var(--suave);
   -webkit-tap-highlight-color: transparent;
 }
@@ -147,105 +153,201 @@ button { cursor: pointer; }
   50% { transform: translateY(-6px); }
 }
 .envelope > span { position: absolute; display: block; }
+
+/* o corpo: por dentro tem um forro listrado, como envelope de papelaria */
 .env-verso {
   inset: 0;
   z-index: 0;
-  border-radius: 12px;
-  background: #ece3cf;
-  box-shadow: 0 18px 40px rgba(47, 58, 42, 0.18), 0 2px 6px rgba(47, 58, 42, 0.08);
+  border-radius: 5px;
+  background: var(--forro), linear-gradient(180deg, #e9dec6, #e2d6ba);
+  box-shadow: 0 24px 46px rgba(47, 58, 42, 0.22), 0 2px 4px rgba(47, 58, 42, 0.12);
 }
+
+/* o cartão de dentro: filete duplo dourado e um raminho */
 .envelope .env-carta {
   display: flex;
-  left: 7%;
-  right: 7%;
-  top: 9%;
-  bottom: 11%;
+  left: 6%;
+  right: 6%;
+  top: 7%;
+  bottom: 9%;
   z-index: 1;
   background: var(--paper);
   border: 1px solid var(--gold-line);
-  border-radius: 8px;
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--gold-line), 0 -4px 12px rgba(47, 58, 42, 0.08);
+  border-radius: 3px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 10px;
-  transition: transform 0.9s var(--suave) 0.5s;
+  gap: 3px;
+  padding: 14px 12px;
+  transition: transform 0.95s var(--suave) 0.55s;
 }
+.env-carta-ramo { width: 26px; height: 48px; margin-bottom: 4px; opacity: 0.85; }
 .env-carta small {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.28em;
   color: var(--gold);
 }
 .env-carta b {
   font-family: var(--font-display);
   font-weight: 450;
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   line-height: 1.1;
   color: var(--ink);
   text-align: center;
 }
 .env-carta i {
   font-style: normal;
-  font-size: 0.7rem;
-  letter-spacing: 0.24em;
+  font-size: 0.68rem;
+  letter-spacing: 0.26em;
   color: var(--ink-faint);
+  margin-top: 2px;
 }
-/* a parte da frente: o bolso em V, acima do cartão */
-.env-frente {
+
+/* a frente é feita de três abas dobradas: duas laterais e a de baixo.
+   Cada uma escurece junto do vinco, como papel dobrado de verdade. */
+.env-lado, .env-fundo {
   inset: 0;
-  z-index: 2;
-  border-radius: 12px;
-  background: linear-gradient(165deg, #f6efe0, #efe6d2);
-  clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+  border-radius: 5px;
 }
-/* a aba: fecha por cima e abre girando pelo alto */
+.env-lado { z-index: 2; }
+.env-lado-esq {
+  clip-path: polygon(0 0, 50% 52%, 0 100%);
+  background: var(--papel), linear-gradient(100deg, #f4ecdc 55%, #e6dbc3 100%);
+}
+.env-lado-dir {
+  clip-path: polygon(100% 0, 50% 52%, 100% 100%);
+  background: var(--papel), linear-gradient(260deg, #f4ecdc 55%, #e6dbc3 100%);
+}
+.env-fundo {
+  z-index: 3;
+  clip-path: polygon(0 100%, 50% 50%, 100% 100%);
+  background:
+    var(--papel),
+    radial-gradient(ellipse 40% 30% at 50% 52%, rgba(70, 58, 34, 0.14), transparent 70%),
+    linear-gradient(180deg, #e9dfc8 0%, #f3ebdb 40%);
+}
+
+/* nome da família escrito no envelope, quando vem pelo link pessoal */
+.env-para {
+  left: 9%;
+  right: 9%;
+  bottom: 9%;
+  z-index: 4;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  text-align: left;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.env-para:empty { display: none; }
+
+/* a aba de cima: fora, papel; dentro, o forro. Gira pelo vinco do alto. */
 .env-aba {
   left: 0;
   right: 0;
   top: 0;
-  height: 60%;
-  z-index: 3;
-  background: linear-gradient(180deg, #e9dfc9, #e2d7bd);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  border-radius: 12px 12px 0 0;
+  height: 54%;
+  z-index: 5;
   transform-origin: top center;
-  transition: transform 0.65s ease-in, z-index 0s 0.6s;
+  transform-style: preserve-3d;
+  /* a aba passa para trás do cartão assim que cruza a vertical */
+  transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 0.36s;
 }
-.env-selo {
+.env-aba::before {
+  /* o vinco da dobra */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: rgba(70, 58, 34, 0.14);
+  border-radius: 5px 5px 0 0;
+}
+.env-aba-fora, .env-aba-dentro {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-radius: 5px 5px 0 0;
+  backface-visibility: hidden;
+}
+.env-aba-fora {
+  background:
+    var(--papel),
+    linear-gradient(180deg, rgba(70, 58, 34, 0.08), transparent 18%),
+    linear-gradient(180deg, #ebe1cb, #e1d6bb);
+}
+.env-aba-dentro {
+  background: var(--forro), linear-gradient(180deg, #e4d9bf, #eadfc5);
+  transform: rotateX(180deg);
+}
+
+/* lacre de cera, verde-oliva, com relevo e o monograma gravado */
+.envelope .env-selo {
+  display: grid;
   left: 50%;
-  top: 60%;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
-  z-index: 4;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 34%, #e3c583, #b3892e 68%);
-  box-shadow: 0 5px 14px rgba(47, 58, 42, 0.25), inset 0 0 0 3px rgba(255, 253, 248, 0.35);
-  color: var(--paper);
+  top: 54%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  z-index: 6;
+  place-items: center;
+  border-radius: 47% 53% 45% 55% / 55% 46% 54% 45%;
+  rotate: -8deg;
+  background: radial-gradient(circle at 38% 32%, #71836a 0, #4a5a3e 42%, #343f2b 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 253, 248, 0.22),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.32),
+    0 5px 10px rgba(30, 36, 25, 0.35);
+  color: rgba(255, 253, 248, 0.86);
   font-family: var(--font-display);
   font-style: italic;
   font-size: 1.05rem;
   line-height: 1;
-  place-items: center;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 -1px 0 rgba(255, 255, 255, 0.14);
   transition: transform 0.35s var(--suave), opacity 0.3s;
 }
-/* mesma especificidade da regra geral dos pedaços, senão vira block e o
-   monograma sobe para o alto do selo */
-.envelope .env-selo { display: grid; }
 .envelope .env-selo:empty { display: none; }
+.env-selo::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 253, 248, 0.22);
+}
 
-/* abrindo: aba sobe, selo some, cartão sai do bolso; depois tudo se afasta.
-   As animações dos textos e do envelope saem antes, senão elas vencem a
-   transição de opacidade e transform. */
+/* um raminho pousado sobre o envelope */
+.env-ramo {
+  top: -24px;
+  left: -16px;
+  width: 64px;
+  height: 118px;
+  z-index: 7;
+  rotate: -22deg;
+  opacity: 0.95;
+  pointer-events: none;
+  transition: transform 0.6s var(--suave), opacity 0.4s;
+}
+.env-ramo svg { width: 100%; height: 100%; overflow: visible; }
+
+/* abrindo: aba gira mostrando o forro, lacre e raminho saem, o cartão sobe;
+   depois tudo se afasta. As animações dos textos e do envelope saem antes,
+   senão elas vencem a transição de opacidade e transform. */
 .abrindo .env-aba { transform: rotateX(-180deg); z-index: 0; }
-.abrindo .env-selo { transform: scale(0.5); opacity: 0; }
-.abrindo .env-carta { transform: translateY(-64%) scale(1.06); }
+.abrindo .env-selo { transform: scale(0.4); opacity: 0; }
+.abrindo .env-ramo { transform: translate(-34px, 26px); opacity: 0; }
+.abrindo .env-carta { transform: translateY(-66%); }
 .abrindo .envelope-dica,
 .abrindo .envelope-super { animation: none; opacity: 0; }
 .saindo { opacity: 0; pointer-events: none; }
-.saindo .envelope { animation: none; transform: translateY(-30px) scale(1.12); }
+.saindo .envelope { animation: none; transform: translateY(-40px) scale(1.1); }
 
 /* ---------- capa ---------- */
 

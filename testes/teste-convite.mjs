@@ -73,6 +73,8 @@ await p.goto(APP, { waitUntil: "domcontentloaded" });
 await p.waitForSelector("#envelope:not([hidden])", { timeout: 8000 });
 checa("convite chega fechado num envelope", await p.$eval("#pagina", (e) => e.hidden));
 checa("envelope mostra os nomes, a data e o selo", (await texto(p, "#env-nomes")) === "Rayane & Lucas" && (await texto(p, "#env-data")) === "21 · 04 · 2027" && (await texto(p, "#env-selo")) === "R&L", await texto(p, ".env-carta"));
+checa("sem link pessoal, não há nome no envelope", (await texto(p, "#env-para")) === "");
+checa("cartão e lacre com o layout certo (flex/grid)", (await p.evaluate(() => [getComputedStyle(document.querySelector(".env-carta")).display, getComputedStyle(document.querySelector(".env-selo")).display].join("+"))) === "flex+grid");
 const t0 = Date.now();
 await p.click("#btn-abrir", { force: true });
 await p.waitForSelector("#pagina:not([hidden])", { timeout: 6000 });
@@ -130,7 +132,13 @@ checa("servidor gravou 2 pessoas confirmadas", r.confirmado === true && r.pessoa
 
 console.log("\n3) link pessoal de quem já respondeu");
 await p.evaluate(() => sessionStorage.removeItem("convite-aberto"));
-await abrirPagina(APP + "#" + codigo[idB]);
+await p.goto("about:blank");
+await p.goto(APP + "#" + codigo[idB], { waitUntil: "domcontentloaded" });
+await p.waitForSelector("#envelope:not([hidden])", { timeout: 8000 });
+checa("envelope vem com o nome da família escrito", (await texto(p, "#env-para")) === `Para Ana Paula Teste ${marca}`, await texto(p, "#env-para"));
+await p.click("#btn-abrir", { force: true });
+await p.waitForSelector("#pagina:not([hidden])", { timeout: 6000 });
+await p.waitForFunction(() => document.querySelector("#envelope").hidden, null, { timeout: 6000 });
 await p.waitForSelector("#passo-pronto:not([hidden])", { timeout: 8000 });
 checa("abre direto na resposta anterior", (await texto(p, "#pronto-super")) === "Ana, você já respondeu", await texto(p, "#pronto-super"));
 checa("mostra pessoas e a data da resposta", (await texto(p, "#pronto-texto")).includes("3 pessoas, em 19 de dezembro"), await texto(p, "#pronto-texto"));

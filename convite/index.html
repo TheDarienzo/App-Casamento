@@ -69,13 +69,18 @@
     <button type="button" class="envelope" id="btn-abrir" aria-label="Abrir o convite">
       <span class="env-verso"></span>
       <span class="env-carta">
+        <svg class="env-carta-ramo" aria-hidden="true"><use href="#ramo"/></svg>
         <small>Casamento de</small>
         <b id="env-nomes">Nosso Casamento</b>
         <i id="env-data"></i>
       </span>
-      <span class="env-frente"></span>
-      <span class="env-aba"></span>
+      <span class="env-lado env-lado-esq"></span>
+      <span class="env-lado env-lado-dir"></span>
+      <span class="env-fundo"></span>
+      <span class="env-para" id="env-para"></span>
+      <span class="env-aba"><span class="env-aba-fora"></span><span class="env-aba-dentro"></span></span>
       <span class="env-selo" id="env-selo"></span>
+      <span class="env-ramo" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
     </button>
     <p class="envelope-dica">Toque para abrir</p>
   </div>
