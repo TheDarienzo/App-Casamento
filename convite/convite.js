@@ -290,6 +290,12 @@
     g.strokeStyle = "#fff";
     g.lineWidth = T * 0.011;
     g.beginPath(); g.arc(cx, cy, Rc * 0.82, 0, Math.PI * 2); g.stroke();
+    g.filter = "none";
+    const relevo = g.getImageData(0, 0, T, T).data;
+    // as letras, numa máscara própria: dão relevo e também recebem a cor da tinta
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, T, T);
+    g.filter = "blur(1.6px)";
     g.fillStyle = "#fff";
     // as letras cabem dentro do anel do cunho, com traço firme para o relevo
     const corpo = Math.round(T * (monograma.length > 3 ? 0.13 : 0.165));
@@ -298,7 +304,7 @@
     g.textBaseline = "middle";
     g.fillText(monograma, cx, cy + T * 0.014, Rc * 1.3);
     g.filter = "none";
-    const relevo = g.getImageData(0, 0, T, T).data;
+    const letras = g.getImageData(0, 0, T, T).data;
 
     // mapa de altura (0 = papel, 1 = topo da cera) e máscara com antisserrilhado
     const H = new Float32Array(T * T);
@@ -323,7 +329,7 @@
         }
         // cera que não é perfeitamente lisa
         h += 0.012 * Math.sin(x / 11 + y / 17) + 0.009 * Math.cos(x / 7 - y / 13);
-        h += (relevo[i * 4] / 255) * 0.26;
+        h += (relevo[i * 4] / 255) * 0.26 + (letras[i * 4] / 255) * 0.22;
         H[i] = h;
       }
     }
@@ -349,9 +355,12 @@
         const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
         const grao = (s - Math.floor(s) - 0.5) * 0.07;
         const luz = 0.28 + 0.8 * dif;
-        const r = (0.82 + grao) * luz + esp * 0.95;
-        const gr = (0.63 + grao * 0.9) * luz + esp * 0.88;
-        const b = (0.27 + grao * 0.5) * luz + esp * 0.62;
+        // as letras levam tinta verde-oliva escura por cima da cera
+        const k = Math.min(1, letras[i * 4] / 255 * 1.6);
+        const cr = 0.82 + grao, cg = 0.63 + grao * 0.9, cb = 0.27 + grao * 0.5;
+        const r = (cr + (0.22 - cr) * k) * luz + esp * (0.95 - 0.55 * k);
+        const gr = (cg + (0.29 - cg) * k) * luz + esp * (0.88 - 0.5 * k);
+        const b = (cb + (0.18 - cb) * k) * luz + esp * (0.62 - 0.35 * k);
         px[i * 4] = lim(r * 255, 0, 255);
         px[i * 4 + 1] = lim(gr * 255, 0, 255);
         px[i * 4 + 2] = lim(b * 255, 0, 255);
