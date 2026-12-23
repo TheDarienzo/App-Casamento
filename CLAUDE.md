@@ -181,13 +181,18 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
   link encaminhado acha o próprio nome pela busca.
 - O convite só aparece com `convite.publicado = true`.
 - O service worker do app não intercepta `/convite`.
-- Visual de papelaria fina (`convite.css`): marfim, foto em arco, Fraunces
-  grande, filetes dourados, ramos de oliveira em SVG (as cores vão como
-  atributos no `<symbol>`, porque CSS não alcança o que está dentro do
-  `<use>`). Sem emoji. O convite chega **fechado**: duas portas de papel
-  verde-sálvia com um lacre de cera dourado no vinco; o toque no lacre
-  abre as portas para os lados sobre o convite (só transform e opacity;
-  inspirado em convites digitais de papelaria).
+- Visual de papelaria fina (`convite.css`): marfim, foto em largura total
+  dissolvendo no papel, **Cormorant Garamond** nos títulos e nomes (serifa
+  fina de papelaria; só nesta página — o app segue com Fraunces), cantos
+  quase retos, sem linhas de divisão, ramos de oliveira em SVG (as cores
+  vão como atributos no `<symbol>`, porque CSS não alcança o que está
+  dentro do `<use>`). Sem emoji. O convite chega **fechado**: um cartão
+  de papel verde-oliva com a dobra marcada por sombra, folhagem no canto,
+  nomes e data, e um lacre de cera dourado no vinco; o toque no lacre abre
+  as duas folhas para os lados sobre o convite (só transform e opacity).
+  O lacre é calculado no navegador (`desenharLacre` em `convite.js`):
+  mapa de altura da cera iluminado ponto a ponto num canvas, uma vez, com
+  o monograma do casal em relevo — não há imagem fixa.
   `sessionStorage["convite-aberto"]` evita repetir na mesma aba.
 - A chave Pix é mostrada formatada conforme o tipo (CPF com pontos e
   traço, CNPJ, celular com DDD; e-mail e chave aleatória como estão) e é

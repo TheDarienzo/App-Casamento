@@ -266,11 +266,135 @@
 
   /* ---------- envelope ---------- */
 
+  /* ---------- o lacre de cera, com relevo calculado ---------- */
+
+  // Em vez de um desenho chapado, a cera ganha um mapa de altura (borda em
+  // domo, centro cunhado, anel e monograma em relevo) e é iluminada ponto
+  // a ponto por uma luz do alto à esquerda, com meio-tom, brilho pequeno,
+  // grão fino e sombra projetada no papel. Roda uma vez, ao abrir.
+  function desenharLacre(canvas, monograma) {
+    const T = canvas.width;
+    const cx = T / 2, cy = T / 2 - 6;
+    const R = T * 0.34, Rc = R * 0.64;
+    const raio = (a) => R * (1 + 0.075 * Math.sin(8 * a + 0.9) + 0.03 * Math.sin(3 * a + 2.4) + 0.018 * Math.sin(5 * a + 4.1) + 0.008 * Math.sin(17 * a + 1.3));
+    const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+    const suave = (v) => v * v * (3 - 2 * v);
+
+    // relevo do anel e das letras, desenhado num canvas auxiliar e lido como máscara
+    const aux = document.createElement("canvas");
+    aux.width = T; aux.height = T;
+    const g = aux.getContext("2d");
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, T, T);
+    g.filter = "blur(2.5px)";
+    g.strokeStyle = "#fff";
+    g.lineWidth = T * 0.011;
+    g.beginPath(); g.arc(cx, cy, Rc * 0.82, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#fff";
+    // as letras cabem dentro do anel do cunho, com traço firme para o relevo
+    const corpo = Math.round(T * (monograma.length > 3 ? 0.13 : 0.165));
+    g.font = `italic 700 ${corpo}px "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(monograma, cx, cy + T * 0.014, Rc * 1.3);
+    g.filter = "none";
+    const relevo = g.getImageData(0, 0, T, T).data;
+
+    // mapa de altura (0 = papel, 1 = topo da cera) e máscara com antisserrilhado
+    const H = new Float32Array(T * T);
+    const M = new Float32Array(T * T);
+    for (let y = 0; y < T; y++) {
+      for (let x = 0; x < T; x++) {
+        const i = y * T + x;
+        const dx = x - cx, dy = y - cy;
+        const d = Math.hypot(dx, dy);
+        const Rb = raio(Math.atan2(dy, dx));
+        const al = lim(0.5 - (d - Rb) / 1.5, 0, 1);
+        M[i] = al;
+        if (al <= 0) continue;
+        let h;
+        if (d > Rc) {
+          // o aro: sobe em domo e desce de leve até a parede do cunho
+          const t = (Rb - d) / (Rb - Rc);
+          h = t < 0.45 ? Math.sin((t / 0.45) * Math.PI / 2) : 1 - 0.1 * ((t - 0.45) / 0.55);
+        } else {
+          // o centro cunhado: cai pela parede e fica plano
+          h = 0.9 - 0.32 * suave(lim((Rc - d) / 7, 0, 1));
+        }
+        // cera que não é perfeitamente lisa
+        h += 0.012 * Math.sin(x / 11 + y / 17) + 0.009 * Math.cos(x / 7 - y / 13);
+        h += (relevo[i * 4] / 255) * 0.26;
+        H[i] = h;
+      }
+    }
+
+    // iluminação: Lambert + brilho de Blinn, ouro com grão
+    const ESC = T * 0.075;
+    const norm = (v) => { const n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1] / n, v[2] / n]; };
+    const L = norm([-0.55, -0.62, 0.56]);
+    const Hv = norm([L[0], L[1], L[2] + 1]);
+    const img = g.createImageData(T, T);
+    const px = img.data;
+    const at = (x, y) => H[lim(y, 0, T - 1) * T + lim(x, 0, T - 1)];
+    for (let y = 0; y < T; y++) {
+      for (let x = 0; x < T; x++) {
+        const i = y * T + x;
+        const al = M[i];
+        if (al <= 0) continue;
+        const hx = (at(x + 1, y) - at(x - 1, y)) * ESC / 2;
+        const hy = (at(x, y + 1) - at(x, y - 1)) * ESC / 2;
+        const n = norm([-hx, -hy, 1]);
+        const dif = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+        const esp = Math.pow(Math.max(0, n[0] * Hv[0] + n[1] * Hv[1] + n[2] * Hv[2]), 42);
+        const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+        const grao = (s - Math.floor(s) - 0.5) * 0.07;
+        const luz = 0.28 + 0.8 * dif;
+        const r = (0.82 + grao) * luz + esp * 0.95;
+        const gr = (0.63 + grao * 0.9) * luz + esp * 0.88;
+        const b = (0.27 + grao * 0.5) * luz + esp * 0.62;
+        px[i * 4] = lim(r * 255, 0, 255);
+        px[i * 4 + 1] = lim(gr * 255, 0, 255);
+        px[i * 4 + 2] = lim(b * 255, 0, 255);
+        px[i * 4 + 3] = al * 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+
+    // sombra projetada no papel, depois a cera por cima
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, T, T);
+    ctx.save();
+    ctx.filter = "blur(9px)";
+    ctx.fillStyle = "rgba(20, 16, 4, 0.45)";
+    ctx.beginPath();
+    for (let k = 0; k <= 180; k++) {
+      const a = (Math.PI * 2 * k) / 180;
+      const r = raio(a) * 1.02;
+      const X = cx + 6 + r * Math.cos(a), Y = cy + 13 + r * Math.sin(a);
+      k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.drawImage(aux, 0, 0);
+  }
+
   // paraNome: a família do link pessoal, escrita na capa fechada
   function mostrarEnvelope(nomes, paraNome) {
     const iniciais = $("#rodape-monograma").textContent.replace(/\s/g, "");
     const monograma = iniciais || (nomes ? nomes[0].toUpperCase() : "");
     $("#env-selo").textContent = monograma;
+    const tela = $("#selo-canvas");
+    const desenhar = () => { try { desenharLacre(tela, monograma); } catch (e) { console.error("lacre:", e); } };
+    // espera a fonte dos títulos, para as letras do cunho saírem nela
+    if (document.fonts && document.fonts.load) {
+      let feito = false;
+      const uma = () => { if (!feito) { feito = true; desenhar(); } };
+      document.fonts.load('italic 600 100px "Cormorant Garamond"').then(uma, uma);
+      setTimeout(uma, 1500);
+    } else {
+      desenhar();
+    }
     $("#env-nomes").textContent = nomes || "Nosso Casamento";
     $("#env-data").textContent = $("#rodape-fina").textContent;
     $("#env-para").textContent = paraNome ? "Para " + paraNome : "";
