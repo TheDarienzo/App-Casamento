@@ -297,12 +297,42 @@
     g.fillRect(0, 0, T, T);
     g.filter = "blur(1.2px)";
     g.fillStyle = "#fff";
-    // o monograma na caligráfica, cabendo dentro do anel do cunho
-    const corpo = Math.round(T * (monograma.length > 3 ? 0.19 : 0.25));
-    g.font = `400 ${corpo}px "Great Vibes", "Playfair Display", cursive`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(monograma, cx, cy + T * 0.014, Rc * 1.3);
+    // o monograma na caligráfica: cada sinal desenhado por si, com respiro
+    // entre eles e o "&" menor que as iniciais. O corpo é calculado para a
+    // tinta caber dentro do anel do cunho — nunca comprimir as letras.
+    const partes = Array.from(monograma);
+    const larguraMax = Rc * 0.82 * 2 * 0.9;
+    const fonte = (tam) => `400 ${tam}px "Great Vibes", "Playfair Display", cursive`;
+    let corpo = T * 0.27;
+    const medir = () => {
+      let total = 0;
+      const medidas = partes.map((ch, k) => {
+        g.font = fonte(ch === "&" ? corpo * 0.7 : corpo);
+        const m = g.measureText(ch);
+        const esq = m.actualBoundingBoxLeft, dir = m.actualBoundingBoxRight;
+        total += esq + dir + (k ? corpo * 0.02 : 0);
+        return { esq, dir, sobe: m.actualBoundingBoxAscent, desce: m.actualBoundingBoxDescent };
+      });
+      return { medidas, total };
+    };
+    let medida = medir();
+    if (medida.total > larguraMax) { corpo *= larguraMax / medida.total; medida = medir(); }
+    // as iniciais dividem a mesma linha de base; o "&" fica centrado na altura delas
+    const iniciais = medida.medidas.filter((m, k) => partes[k] !== "&");
+    const sobe = Math.max(...(iniciais.length ? iniciais : medida.medidas).map((m) => m.sobe));
+    const desce = Math.max(...(iniciais.length ? iniciais : medida.medidas).map((m) => m.desce));
+    const meio = cy + T * 0.012;
+    const base = meio + (sobe - desce) / 2;
+    g.textAlign = "left";
+    g.textBaseline = "alphabetic";
+    let x = cx - medida.total / 2;
+    partes.forEach((ch, k) => {
+      const m = medida.medidas[k];
+      g.font = fonte(ch === "&" ? corpo * 0.7 : corpo);
+      const y = ch === "&" ? meio + (m.sobe - m.desce) / 2 : base;
+      g.fillText(ch, x + m.esq, y);
+      x += m.esq + m.dir + corpo * 0.02;
+    });
     g.filter = "none";
     const letras = g.getImageData(0, 0, T, T).data;
 
