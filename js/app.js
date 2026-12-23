@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const VERSAO_APP = "35";
+  const VERSAO_APP = "36";
   const STORAGE_KEY = "nosso-casamento-v1";
   const CASAL_KEY = "nosso-casamento-casal";
   // bilhete de sessão assinado pelo servidor (substitui guardar o código do casal)
@@ -1509,7 +1509,20 @@
     { lado: 460, qualidade: 0.66 },
   ];
 
-  function lerFotoReduzida(arquivo, cb) {
+  // A página do convite tem a sua própria foto, em alta: ela não viaja no
+  // estado (vai uma vez, pela operação foto_convite), então o orçamento é
+  // bem maior — fica nítida no arco da capa e na foto inteira.
+  const FOTO_CONVITE_LIMITE = 1150000;
+  const FOTO_CONVITE_TENTATIVAS = [
+    { lado: 1600, qualidade: 0.85 },
+    { lado: 1600, qualidade: 0.76 },
+    { lado: 1400, qualidade: 0.76 },
+    { lado: 1200, qualidade: 0.74 },
+  ];
+
+  // Gera a versão reduzida (cb) e, em seguida, a versão grande para o convite
+  // (cbGrande), a partir do mesmo arquivo.
+  function lerFotoReduzida(arquivo, cb, cbGrande) {
     const leitor = new FileReader();
     leitor.onload = () => {
       const img = new Image();
@@ -1517,6 +1530,18 @@
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         let ultima = null;
+        if (cbGrande) {
+          let grande = null;
+          for (const { lado, qualidade } of FOTO_CONVITE_TENTATIVAS) {
+            const escala = Math.min(1, lado / Math.max(img.width, img.height));
+            canvas.width = Math.max(1, Math.round(img.width * escala));
+            canvas.height = Math.max(1, Math.round(img.height * escala));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            try { grande = canvas.toDataURL("image/jpeg", qualidade); } catch { grande = null; break; }
+            if (grande.length <= FOTO_CONVITE_LIMITE) break;
+          }
+          cbGrande(grande && grande.length <= FOTO_CONVITE_LIMITE ? grande : null);
+        }
         for (const { lado, qualidade } of FOTO_TENTATIVAS) {
           const escala = Math.min(1, lado / Math.max(img.width, img.height));
           canvas.width = Math.max(1, Math.round(img.width * escala));
@@ -1562,10 +1587,24 @@
       atualizarPreviewFoto();
       renderHeader();
       toast("Foto do casal atualizada 📸");
+    }, (grande) => {
+      if (grande) enviarFotoConvite(grande);
     });
   });
 
+  // A foto do convite sobe por conta própria (não entra no estado).
+  async function enviarFotoConvite(foto) {
+    if (!temSessao()) return;
+    try {
+      await api({ op: "foto_convite", ...credencial(), foto });
+      if (foto) toast("Foto do convite atualizada em alta ✨");
+    } catch (e) {
+      toast(e.aviso ? primeiraMaiuscula(e.aviso) + "." : "A foto do convite não subiu; escolha a foto de novo com internet.");
+    }
+  }
+
   $("#btn-remover-foto").addEventListener("click", () => {
+    enviarFotoConvite("");
     state.config.foto = "";
     salvar();
     atualizarPreviewFoto();

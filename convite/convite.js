@@ -189,6 +189,8 @@
       $("#foto-cheia-img").src = convite.foto;
       $("#foto-cheia-img").alt = "Foto de " + nomes;
       $("#capa-foto").hidden = false;
+      $("#fecho-img").src = convite.foto;
+      $("#foto-fecho").hidden = false;
     }
 
     const alvo = dataDoCasamento();
@@ -249,6 +251,10 @@
       $("#secao-traje").hidden = false;
     }
 
+    // atalhos da capa: só para as seções que existem
+    $("#atalho-local").hidden = $("#secao-local").hidden;
+    $("#atalho-presentes").hidden = $("#secao-presentes").hidden;
+
     $("#carregando").hidden = true;
     revelarSecoes();
     // na primeira abertura da aba, o convite chega fechado num envelope
@@ -260,11 +266,10 @@
 
   /* ---------- envelope ---------- */
 
-  // paraNome: a família do link pessoal, escrita no envelope
+  // paraNome: a família do link pessoal, escrita na capa fechada
   function mostrarEnvelope(nomes, paraNome) {
-    $("#env-nomes").textContent = nomes || "Nosso Casamento";
-    $("#env-data").textContent = $("#rodape-fina").textContent;
-    $("#env-selo").textContent = $("#rodape-monograma").textContent.replace(/\s/g, "");
+    const iniciais = $("#rodape-monograma").textContent.replace(/\s/g, "");
+    $("#env-selo").textContent = iniciais || (nomes ? nomes[0].toUpperCase() : "");
     $("#env-para").textContent = paraNome ? "Para " + paraNome : "";
     $("#envelope").hidden = false;
   }
@@ -281,22 +286,19 @@
       pagina.hidden = false;
       return;
     }
-    // 1) aba abre e o cartão sai inteiro; 2) o cartão vem para a frente e o
-    // envelope some; 3) a tela esmaece sobre a página, que chega em cascata
+    // o lacre some, o convite aparece por baixo e as portas deslizam para
+    // os lados (começam aos 0,3 s e levam 1 s); depois a capa sai da frente
     tela.classList.add("abrindo");
-    setTimeout(() => tela.classList.add("carta-fora"), 1450);
-    setTimeout(() => {
-      pagina.hidden = false;
-      tela.classList.add("saindo");
-    }, 2050);
-    setTimeout(() => { tela.hidden = true; }, 2600);
+    setTimeout(() => { pagina.hidden = false; }, 250);
+    setTimeout(() => { tela.classList.add("saindo"); }, 1350);
+    setTimeout(() => { tela.hidden = true; }, 1800);
   }
   $("#btn-abrir").addEventListener("click", abrirEnvelope);
   $("#envelope").addEventListener("click", abrirEnvelope);
 
   // as seções sobem suavemente conforme entram na tela
   function revelarSecoes() {
-    const alvos = document.querySelectorAll(".secao, .rodape");
+    const alvos = document.querySelectorAll(".secao, .foto-fecho, .rodape");
     if (!("IntersectionObserver" in window)) {
       alvos.forEach((el) => el.classList.add("visivel"));
       return;

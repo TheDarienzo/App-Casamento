@@ -184,14 +184,23 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
 - Visual de papelaria fina (`convite.css`): marfim, foto em arco, Fraunces
   grande, filetes dourados, ramos de oliveira em SVG (as cores vão como
   atributos no `<symbol>`, porque CSS não alcança o que está dentro do
-  `<use>`). Sem emoji. O convite chega fechado num **envelope** que a
-  pessoa toca para abrir (aba gira, cartão sai, tudo com transform e
-  opacity); `sessionStorage["convite-aberto"]` evita repetir na mesma aba.
+  `<use>`). Sem emoji. O convite chega **fechado**: duas portas de papel
+  verde-sálvia com um lacre de cera dourado no vinco; o toque no lacre
+  abre as portas para os lados sobre o convite (só transform e opacity;
+  inspirado em convites digitais de papelaria).
+  `sessionStorage["convite-aberto"]` evita repetir na mesma aba.
 - A chave Pix é mostrada formatada conforme o tipo (CPF com pontos e
   traço, CNPJ, celular com DDD; e-mail e chave aleatória como estão) e é
   copiada do jeito que aparece. A contagem regressiva anda a cada segundo.
 - Quem já respondeu e abre o link de novo vê a resposta gravada, com data
   (`respondidoEm`, `api/sql/004`) e recado.
+- **Foto em alta**: `convite.foto` (`api/sql/005`) guarda uma versão
+  grande da foto do casal (até 1600 px, ~1,2 MB), enviada uma vez pela
+  operação `foto_convite` (com sessão) quando o casal escolhe a foto em
+  Configurações; ela **não** entra no estado sincronizado, que continua
+  com a versão pequena (`casamentos.foto`). `convite_info` usa a grande e
+  cai na pequena se não houver. O corpo do `POST /api` aceita até
+  `CORPO_MAX_BYTES` (1,3 MB) por causa dela.
 
 ## Publicação
 

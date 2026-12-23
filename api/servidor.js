@@ -33,6 +33,8 @@ const APP_URL = (process.env.APP_URL || "https://casamento.rayanestore.com.br").
 // MAIL_DEBUG=1 (só em testes): devolve o link na resposta em vez de enviar
 const MAIL_DEBUG = process.env.MAIL_DEBUG === "1";
 const ESTADO_MAX_BYTES = 512_000;
+// a foto do convite (op foto_convite) é maior que o estado: até ~1,2 MB
+const CORPO_MAX_BYTES = 1_300_000;
 const IMPORTACAO_MAX_BYTES = 30_000_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PASTA = path.dirname(fileURLToPath(import.meta.url));
@@ -449,7 +451,7 @@ async function tratar(req, res) {
   let corpo;
   try {
     // o cliente envia como text/plain para evitar preflight; ainda é JSON
-    corpo = JSON.parse(await lerCorpo(req, ESTADO_MAX_BYTES + 4096));
+    corpo = JSON.parse(await lerCorpo(req, CORPO_MAX_BYTES));
     if (!corpo || typeof corpo !== "object") throw new Error();
   } catch (e) {
     return json({ erro: e.status === 413 ? "envio grande demais" : "JSON inválido" }, e.status || 400);
@@ -613,6 +615,14 @@ async function tratar(req, res) {
     if (op === "sair_de_todos") {
       await rpc("revogar_sessoes", sess.casal);
       return json({ ok: true });
+    }
+
+    // foto da página do convite, em alta: fica fora do estado sincronizado
+    if (op === "foto_convite") {
+      const foto = typeof corpo.foto === "string" ? corpo.foto : "";
+      const r = await rpc("definir_foto_convite", sess.casal, foto);
+      if (r?.erro === "foto_invalida") return json({ erro: "a foto não serve (formato ou tamanho)" }, 400);
+      return json({ ok: true, tamanho: r?.tamanho ?? 0, ...renovado });
     }
 
     if (op === "bilhete_eventos") return json({ bilhete: bilheteEventos(sess.casal), ...renovado });

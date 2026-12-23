@@ -63,44 +63,34 @@
     <p id="aviso-texto">Confira o endereço com os noivos.</p>
   </div>
 
-  <!-- o envelope: a pessoa toca para abrir, e só então vê o convite -->
-  <div class="envelope-tela" id="envelope" hidden>
-    <p class="envelope-super" id="envelope-super">Um convite para você</p>
-    <button type="button" class="envelope" id="btn-abrir" aria-label="Abrir o convite">
-      <span class="env-verso"></span>
-      <span class="env-carta">
-        <svg class="env-carta-ramo" aria-hidden="true"><use href="#ramo"/></svg>
-        <small>Casamento de</small>
-        <b id="env-nomes">Nosso Casamento</b>
-        <i id="env-data"></i>
-      </span>
-      <span class="env-lado env-lado-esq"></span>
-      <span class="env-lado env-lado-dir"></span>
-      <span class="env-fundo"></span>
-      <span class="env-para" id="env-para"></span>
-      <span class="env-aba"><span class="env-aba-fora"></span><span class="env-aba-dentro"></span></span>
-      <span class="env-selo" id="env-selo"></span>
-      <span class="env-ramo" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
+  <!-- a capa fechada: duas portas de papel verde-sálvia com o lacre no
+       meio; a pessoa toca no lacre e as portas se abrem sobre o convite -->
+  <div class="capa-fechada" id="envelope" hidden>
+    <span class="porta porta-esq" aria-hidden="true"></span>
+    <span class="porta porta-dir" aria-hidden="true"></span>
+    <p class="capa-fechada-super">Um convite para você</p>
+    <button type="button" class="selo-botao" id="btn-abrir" aria-label="Abrir o convite">
+      <span class="selo-anel" aria-hidden="true"></span>
+      <span class="selo" id="env-selo"></span>
     </button>
-    <p class="envelope-dica">Toque para abrir</p>
+    <p class="capa-fechada-para" id="env-para"></p>
+    <p class="capa-fechada-dica">Toque no lacre para abrir</p>
   </div>
 
   <main id="pagina" hidden>
 
     <!-- ---------- capa ---------- -->
     <header class="capa">
-      <span class="ramo ramo-esq" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
-      <span class="ramo ramo-dir" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
-
-      <p class="capa-super"><span>Vamos nos casar</span></p>
-
       <figure class="capa-foto" id="capa-foto" hidden>
         <button type="button" class="capa-foto-botao" id="btn-foto" aria-label="Ver a foto inteira">
           <img id="capa-img" alt="">
         </button>
       </figure>
+      <span class="ramo ramo-dir" aria-hidden="true"><svg><use href="#ramo"/></svg></span>
 
+      <p class="capa-super"><span>Vamos nos casar</span></p>
       <h1 class="capa-nomes" id="capa-nomes">Nosso Casamento</h1>
+      <p class="capa-convidam">têm a alegria de convidar você para o seu casamento</p>
       <div class="capa-data" id="capa-data"></div>
 
       <div class="contagem" id="contagem" hidden>
@@ -114,7 +104,21 @@
       </div>
 
       <p class="capa-mensagem" id="capa-mensagem"></p>
-      <a class="botao capa-cta" href="#secao-rsvp">Confirmar presença</a>
+
+      <nav class="atalhos" aria-label="Atalhos do convite">
+        <a class="atalho" id="atalho-local" href="#secao-local" hidden>
+          <span class="atalho-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+          <span>Local</span>
+        </a>
+        <a class="atalho" id="atalho-presentes" href="#secao-presentes" hidden>
+          <span class="atalho-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 13h17M12 9v11.5M12 9c-1.8 0-4.2-.6-4.2-2.6S9.6 3.8 12 9c2.4-5.2 4.2-4.6 4.2-2.6S13.8 9 12 9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+          <span>Presentes</span>
+        </a>
+        <a class="atalho" href="#secao-rsvp">
+          <span class="atalho-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 12.2l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span>Confirmar</span>
+        </a>
+      </nav>
     </header>
 
     <!-- ---------- confirmação de presença ---------- -->
@@ -209,6 +213,9 @@
       <h2>Traje</h2>
       <div class="cartao cartao-centro"><p class="traje-texto" id="traje-texto"></p></div>
     </section>
+
+    <!-- a mesma foto fecha a página, como uma última lembrança -->
+    <figure class="foto-fecho" id="foto-fecho" hidden><img id="fecho-img" alt=""></figure>
 
     <footer class="rodape">
       <p class="rodape-monograma" id="rodape-monograma" aria-hidden="true"></p>

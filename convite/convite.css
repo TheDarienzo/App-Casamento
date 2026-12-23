@@ -24,7 +24,7 @@
   --ok: #6f8f5e;
   --danger: #b0503c;
   --shadow: 0 2px 10px rgba(47, 58, 42, 0.07), 0 14px 36px rgba(47, 58, 42, 0.07);
-  --radius: 22px;
+  --radius: 3px; /* papelaria: canto quase reto */
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-body: "Karla", "Segoe UI", Tahoma, sans-serif;
   --suave: cubic-bezier(0.22, 1, 0.36, 1);
@@ -51,7 +51,6 @@ body::before {
   position: fixed;
   inset: 9px;
   border: 1px solid var(--gold-line);
-  border-radius: 16px;
   pointer-events: none;
   z-index: 5;
 }
@@ -91,9 +90,9 @@ button { cursor: pointer; }
 .aviso-vazio h1 { font-family: var(--font-display); font-weight: 500; font-size: 1.6rem; }
 .aviso-vazio p { color: var(--ink-soft); }
 
-/* ---------- envelope ---------- */
+/* ---------- capa fechada: portas e lacre ---------- */
 
-.envelope-tela {
+.capa-fechada {
   position: fixed;
   inset: 0;
   z-index: 9;
@@ -101,281 +100,154 @@ button { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 34px;
+  gap: 26px;
   padding: 24px;
-  background-color: var(--ivory);
-  background-image:
-    radial-gradient(ellipse 90% 40% at 50% -5%, rgba(212, 180, 106, 0.26), transparent 60%),
-    radial-gradient(ellipse 70% 30% at 100% 100%, rgba(201, 138, 128, 0.14), transparent 55%);
-  perspective: 1100px;
-  transition: opacity 0.5s ease;
+  overflow: hidden;
+  transition: opacity 0.4s ease;
 }
-.envelope-tela[hidden] { display: none; }
-.envelope-super,
-.envelope-dica {
+.capa-fechada[hidden] { display: none; }
+
+/* as duas folhas de papel verde-sálvia, com fio de papel e um vinco no
+   meio; a textura é só gradiente, sem filtro */
+.porta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.6%;
+  background:
+    repeating-linear-gradient(0deg, rgba(40, 50, 30, 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #adb99a 0%, #a2b08f 60%, #98a686 100%);
+  transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1) 0.3s;
+}
+.porta-esq {
+  left: 0;
+  box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.16), 8px 0 22px rgba(30, 40, 24, 0.22);
+}
+.porta-dir {
+  right: 0;
+  box-shadow: inset 2px 0 0 rgba(40, 50, 30, 0.18);
+}
+
+.capa-fechada-super,
+.capa-fechada-dica,
+.capa-fechada-para {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  color: rgba(255, 253, 248, 0.92);
+  text-shadow: 0 1px 1px rgba(40, 50, 30, 0.25);
+  transition: opacity 0.3s;
+}
+.capa-fechada-super,
+.capa-fechada-dica {
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.3em;
-  color: var(--gold);
-  text-align: center;
-  animation: chega 0.8s var(--suave) both;
-  transition: opacity 0.3s;
+  animation: chega 0.9s var(--suave) both;
 }
-.envelope-dica { color: var(--ink-faint); animation: pisca 2.4s ease-in-out infinite; }
+.capa-fechada-dica { animation: pisca 2.6s ease-in-out infinite; opacity: 0.8; }
 @keyframes pisca {
-  0%, 100% { opacity: 0.45; }
+  0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
 }
+.capa-fechada-para {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.1rem;
+  margin-top: -6px;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: chega 0.9s var(--suave) 0.2s both;
+}
+.capa-fechada-para:empty { display: none; }
 
-/* textura de papel só com gradientes: fios finos, sem filtro */
-.envelope {
-  --papel:
-    repeating-linear-gradient(0deg, rgba(70, 58, 34, 0.035) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4px);
-  --forro: repeating-linear-gradient(135deg, rgba(125, 144, 112, 0.22) 0 2px, transparent 2px 9px);
+/* o lacre de cera dourada no vinco, com o monograma gravado */
+.selo-botao {
   position: relative;
-  width: min(86vw, 350px);
-  aspect-ratio: 1.45;
+  z-index: 2;
+  width: 132px;
+  height: 132px;
   border: 0;
   padding: 0;
   background: none;
   cursor: pointer;
-  /* a perspectiva fica aqui, só para a aba girar; o envelope em si não é
-     3D, senão alguns celulares embaralham a ordem das peças */
-  perspective: 900px;
-  rotate: -1.5deg; /* pousado na mesa, não alinhado na régua */
-  animation: chega 0.9s var(--suave) both, flutua 5s ease-in-out 0.9s infinite;
-  transition: transform 0.5s var(--suave);
+  display: grid;
+  place-items: center;
+  animation: chega 0.9s var(--suave) 0.1s both;
+  transition: transform 0.35s var(--suave), opacity 0.3s;
   -webkit-tap-highlight-color: transparent;
 }
-/* começa e termina parado, para não dar salto ao emendar com a chegada */
-@keyframes flutua {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-.envelope > span { position: absolute; display: block; }
-
-/* o corpo: por dentro tem um forro listrado, como envelope de papelaria */
-.env-verso {
-  inset: 0;
-  z-index: 0;
-  border-radius: 5px;
-  background: var(--forro), linear-gradient(180deg, #e9dec6, #e2d6ba);
-  box-shadow: 0 24px 46px rgba(47, 58, 42, 0.22), 0 2px 4px rgba(47, 58, 42, 0.12);
-}
-
-/* o cartão de dentro: filete duplo dourado e um raminho */
-.envelope .env-carta {
-  display: flex;
-  left: 6%;
-  right: 6%;
-  top: 7%;
-  bottom: 9%;
-  z-index: 1;
-  background: var(--paper);
-  border: 1px solid var(--gold-line);
-  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--gold-line), 0 -4px 12px rgba(47, 58, 42, 0.08);
-  border-radius: 3px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 14px 12px;
-  transition: transform 1s var(--suave) 0.45s;
-}
-.env-carta-ramo { width: 26px; height: 48px; margin-bottom: 4px; opacity: 0.85; }
-.env-carta small {
-  font-size: 0.6rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.28em;
-  color: var(--gold);
-}
-.env-carta b {
-  font-family: var(--font-display);
-  font-weight: 450;
-  font-size: 1.4rem;
-  line-height: 1.1;
-  color: var(--ink);
-  text-align: center;
-}
-.env-carta i {
-  font-style: normal;
-  font-size: 0.68rem;
-  letter-spacing: 0.26em;
-  color: var(--ink-faint);
-  margin-top: 2px;
-}
-
-/* a frente é feita de três abas dobradas: duas laterais e a de baixo.
-   Cada uma escurece junto do vinco, como papel dobrado de verdade. */
-.env-lado, .env-fundo {
-  inset: 0;
-  border-radius: 5px;
-}
-.env-lado { z-index: 2; }
-.env-lado-esq {
-  clip-path: polygon(0 0, 50% 52%, 0 100%);
-  background: var(--papel), linear-gradient(100deg, #f4ecdc 55%, #e6dbc3 100%);
-}
-.env-lado-dir {
-  clip-path: polygon(100% 0, 50% 52%, 100% 100%);
-  background: var(--papel), linear-gradient(260deg, #f4ecdc 55%, #e6dbc3 100%);
-}
-.env-fundo {
-  z-index: 3;
-  clip-path: polygon(0 100%, 50% 50%, 100% 100%);
-  background:
-    var(--papel),
-    radial-gradient(ellipse 40% 30% at 50% 52%, rgba(70, 58, 34, 0.14), transparent 70%),
-    linear-gradient(180deg, #e9dfc8 0%, #f3ebdb 40%);
-}
-
-/* nome da família escrito no envelope, quando vem pelo link pessoal */
-.env-para {
-  left: 9%;
-  right: 9%;
-  bottom: 9%;
-  z-index: 4;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 0.95rem;
-  color: var(--ink-soft);
-  text-align: left;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.env-para:empty { display: none; }
-
-/* a aba de cima: fora, papel; dentro, o forro. Gira pelo vinco do alto. */
-.env-aba {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 54%;
-  z-index: 5;
-  transform-origin: top center;
-  transform-style: preserve-3d;
-  /* a aba passa para trás do cartão assim que cruza a vertical */
-  transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 0.36s;
-}
-.env-aba::before {
-  /* o vinco da dobra */
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  background: rgba(70, 58, 34, 0.14);
-  border-radius: 5px 5px 0 0;
-}
-.env-aba-fora, .env-aba-dentro {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  border-radius: 5px 5px 0 0;
-  backface-visibility: hidden;
-}
-.env-aba-fora {
-  background:
-    var(--papel),
-    linear-gradient(180deg, rgba(70, 58, 34, 0.08), transparent 18%),
-    linear-gradient(180deg, #ebe1cb, #e1d6bb);
-}
-.env-aba-dentro {
-  /* a face de dentro é virada pelo próprio centro; para, depois do giro da
-     aba pelo vinco, ficar presa no vinco com a ponta para cima, o
-     triângulo dela começa com a ponta para cima */
-  clip-path: polygon(0 100%, 100% 100%, 50% 0);
-  border-radius: 0 0 5px 5px;
-  background: var(--forro), linear-gradient(0deg, #e4d9bf, #eadfc5);
-  transform: rotateX(180deg);
-}
-
-/* lacre de cera, verde-oliva, com relevo e o monograma gravado */
-.envelope .env-selo {
+.selo-botao:active { transform: scale(0.94); }
+.selo {
+  position: relative;
+  width: 92px;
+  height: 92px;
   display: grid;
-  left: 50%;
-  top: 54%;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-  z-index: 6;
   place-items: center;
-  border-radius: 47% 53% 45% 55% / 55% 46% 54% 45%;
-  rotate: -8deg;
-  background: radial-gradient(circle at 38% 32%, #71836a 0, #4a5a3e 42%, #343f2b 100%);
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  rotate: -6deg;
+  background: radial-gradient(circle at 38% 32%, #ead08a 0, #c9a24f 38%, #a87f2a 72%, #8a661e 100%);
   box-shadow:
-    inset 0 2px 2px rgba(255, 253, 248, 0.22),
-    inset 0 -4px 6px rgba(0, 0, 0, 0.32),
-    0 5px 10px rgba(30, 36, 25, 0.35);
-  color: rgba(255, 253, 248, 0.86);
+    inset 0 2px 3px rgba(255, 250, 230, 0.55),
+    inset 0 -5px 8px rgba(70, 50, 10, 0.35),
+    0 8px 18px rgba(30, 40, 24, 0.35);
+  color: rgba(255, 250, 232, 0.9);
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 1.05rem;
+  font-size: 1.5rem;
   line-height: 1;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 -1px 0 rgba(255, 255, 255, 0.14);
-  transition: transform 0.35s var(--suave), opacity 0.3s;
+  text-shadow: 0 1px 0 rgba(90, 65, 15, 0.6), 0 -1px 0 rgba(255, 255, 255, 0.25);
 }
-.envelope .env-selo:empty { display: none; }
-.env-selo::before {
+.selo:empty { display: none; }
+/* a borda irregular da cera: um segundo bloco atrás, girado */
+.selo::before {
   content: "";
   position: absolute;
-  inset: 7px;
-  border-radius: inherit;
-  border: 1px solid rgba(255, 253, 248, 0.22);
+  inset: -5px;
+  z-index: -1;
+  border-radius: 52% 48% 44% 56% / 46% 56% 44% 54%;
+  rotate: 24deg;
+  background: radial-gradient(circle at 40% 35%, #d9b65f, #a37a27 70%, #866019 100%);
+  box-shadow: inset 0 -3px 5px rgba(70, 50, 10, 0.3);
+}
+/* o relevo do cunho */
+.selo::after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 250, 232, 0.35);
+  box-shadow: inset 0 1px 1px rgba(90, 65, 15, 0.35);
+}
+/* anel que pulsa, chamando o toque */
+.selo-anel {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 253, 248, 0.55);
+  animation: anelPulsa 2.2s ease-out infinite;
+}
+@keyframes anelPulsa {
+  0% { transform: scale(0.85); opacity: 0.8; }
+  70% { transform: scale(1.25); opacity: 0; }
+  100% { transform: scale(1.25); opacity: 0; }
 }
 
-/* um raminho pousado sobre o envelope */
-.env-ramo {
-  top: -24px;
-  left: -16px;
-  width: 64px;
-  height: 118px;
-  z-index: 7;
-  rotate: -22deg;
-  opacity: 0.95;
-  pointer-events: none;
-  transition: transform 0.6s var(--suave), opacity 0.4s;
-}
-.env-ramo svg { width: 100%; height: 100%; overflow: visible; }
-
-/* Abertura em três tempos:
-   1. abrindo — a aba gira mostrando o forro, lacre e raminho saem, e o
-      cartão sobe até sair inteiro do bolso;
-   2. carta-fora — o cartão vem para a frente e cresce, enquanto o
-      envelope desce e some;
-   3. saindo — a tela esmaece e a página já está por baixo.
-   As animações dos textos e do envelope saem antes, senão elas vencem a
-   transição de opacidade e transform. */
-.abrindo .envelope { animation: none; }
-.abrindo .env-aba { transform: rotateX(-180deg); z-index: 0; }
-.abrindo .env-selo { transform: scale(0.4); opacity: 0; }
-.abrindo .env-ramo { transform: translate(-34px, 26px); opacity: 0; }
-.abrindo .env-carta { transform: translateY(-98%); }
-.abrindo .envelope-dica,
-.abrindo .envelope-super { animation: none; opacity: 0; }
-
-.carta-fora .env-carta {
-  z-index: 10;
-  transform: translateY(-34%) scale(1.16);
-  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--gold-line), 0 24px 50px rgba(47, 58, 42, 0.22);
-  transition: transform 0.6s var(--suave), box-shadow 0.6s;
-}
-.carta-fora .env-verso,
-.carta-fora .env-lado,
-.carta-fora .env-fundo,
-.carta-fora .env-aba,
-.carta-fora .env-para {
-  opacity: 0;
-  translate: 0 44px;
-  transition: opacity 0.4s ease, translate 0.55s var(--suave);
-}
-
+/* abrindo: o lacre some, as portas deslizam para os lados e o convite já
+   está por baixo. As animações dos textos saem antes, senão elas vencem a
+   transição de opacidade. */
+.abrindo .selo-botao { animation: none; transform: scale(0.5); opacity: 0; }
+.abrindo .selo-anel { animation: none; opacity: 0; }
+.abrindo .capa-fechada-super,
+.abrindo .capa-fechada-dica,
+.abrindo .capa-fechada-para { animation: none; opacity: 0; }
+.abrindo .porta-esq { transform: translateX(-104%); }
+.abrindo .porta-dir { transform: translateX(104%); }
 .saindo { opacity: 0; pointer-events: none; }
 
 /* ---------- capa ---------- */
@@ -385,7 +257,7 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
 .capa {
   position: relative;
   text-align: center;
-  padding: 58px 26px 44px;
+  padding: 0 26px 40px;
   overflow: hidden;
 }
 
@@ -395,13 +267,14 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
   to { opacity: 1; transform: none; }
 }
 .capa > * { animation: chega 0.7s var(--suave) both; }
-.capa > :nth-child(3) { animation-delay: 60ms; }
-.capa > :nth-child(4) { animation-delay: 160ms; }
-.capa > :nth-child(5) { animation-delay: 280ms; }
-.capa > :nth-child(6) { animation-delay: 380ms; }
-.capa > :nth-child(7) { animation-delay: 480ms; }
-.capa > :nth-child(8) { animation-delay: 560ms; }
-.capa > :nth-child(9) { animation-delay: 640ms; }
+.capa > :nth-child(3) { animation-delay: 120ms; }
+.capa > :nth-child(4) { animation-delay: 220ms; }
+.capa > :nth-child(5) { animation-delay: 320ms; }
+.capa > :nth-child(6) { animation-delay: 420ms; }
+.capa > :nth-child(7) { animation-delay: 520ms; }
+.capa > :nth-child(8) { animation-delay: 620ms; }
+.capa > :nth-child(9) { animation-delay: 720ms; }
+.capa > :nth-child(10) { animation-delay: 820ms; }
 
 /* ramos de oliveira nos cantos, balançando de leve */
 .ramo {
@@ -417,7 +290,6 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
 .capa > :not(.ramo) { position: relative; z-index: 1; }
 /* as cores vão como atributos no símbolo: o CSS não alcança o que está dentro do <use> */
 .ramo svg { width: 100%; height: 100%; overflow: visible; animation: balanca 7s ease-in-out infinite alternate; }
-.ramo-esq { top: -22px; left: -30px; transform: rotate(28deg); }
 .ramo-dir { bottom: -44px; right: -34px; transform: rotate(208deg); }
 .ramo-dir svg { animation-delay: -3.5s; }
 @keyframes balanca {
@@ -436,7 +308,7 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
   text-transform: uppercase;
   letter-spacing: 0.3em;
   color: var(--gold);
-  margin-bottom: 26px;
+  margin: 22px 0 14px;
 }
 .capa-super::before,
 .capa-super::after {
@@ -446,23 +318,16 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
   background: var(--gold-line);
 }
 
-/* a foto em arco, alta como um retrato, com filete dourado afastado */
+/* a foto ocupa a largura toda e se dissolve no papel, como num convite
+   impresso em que o retrato vira página */
 .capa-foto {
   position: relative;
-  width: min(70vw, 280px);
-  aspect-ratio: 4 / 5;
-  margin: 0 auto 30px;
+  width: calc(100% + 52px);
+  margin: 0 -26px;
+  height: min(64vh, 560px);
+  min-height: 380px;
 }
 .capa-foto[hidden] { display: none; }
-.capa-foto::before {
-  /* arco rosa-chá deslocado atrás, como um segundo papel */
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 999px 999px 26px 26px;
-  background: var(--rose-soft);
-  transform: translate(12px, 12px) rotate(2deg);
-}
 .capa-foto-botao {
   position: relative;
   display: block;
@@ -470,29 +335,42 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
   height: 100%;
   padding: 0;
   border: 0;
-  background: var(--paper);
-  border-radius: 999px 999px 26px 26px;
+  background: var(--ivory-deep);
   overflow: hidden;
-  box-shadow: var(--shadow);
-  outline: 1px solid var(--gold-line);
-  outline-offset: 7px;
-  transition: transform 0.3s var(--suave);
+  -webkit-tap-highlight-color: transparent;
 }
-.capa-foto-botao:active { transform: scale(0.985); }
 .capa-foto img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 22%; /* os rostos costumam ficar no terço de cima */
+  object-position: 50% 28%; /* os rostos costumam ficar no terço de cima */
   display: block;
+}
+/* a dissolução para o marfim, por cima da foto */
+.capa-foto-botao::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(247, 242, 233, 0) 52%, rgba(247, 242, 233, 0.6) 78%, var(--ivory) 100%);
+  pointer-events: none;
+}
+.capa-foto + .ramo-dir { display: none; }
+
+.capa-convidam {
+  position: relative;
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--ink-soft);
 }
 
 .capa-nomes {
   position: relative;
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 2.9rem;
-  line-height: 1.02;
+  font-weight: 350;
+  font-size: 3.2rem;
+  line-height: 1;
   letter-spacing: -0.01em;
   display: flex;
   flex-direction: column;
@@ -597,7 +475,63 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
 }
 .capa-mensagem:empty { display: none; }
 
-.capa-cta { margin-top: 26px; }
+/* três atalhos redondos: local, presentes e confirmar */
+.atalhos {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+  border-top: 1px solid var(--gold-line);
+  border-bottom: 1px solid var(--gold-line);
+}
+.atalho {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 6px 14px;
+  text-decoration: none;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--ink-soft);
+  transition: color 0.2s;
+}
+.atalho[hidden] { display: none; }
+.atalho + .atalho:not([hidden]) { border-left: 1px solid var(--gold-line); }
+.atalho-icone { display: grid; place-items: center; color: var(--olive); transition: transform 0.25s var(--suave); }
+.atalho:hover { color: var(--ink); }
+.atalho:active .atalho-icone { transform: scale(0.94); }
+.atalho-icone svg { width: 28px; height: 28px; }
+
+/* a foto de fechamento, antes do rodapé */
+.foto-fecho {
+  position: relative;
+  margin: 44px 0 0;
+  height: 300px;
+  overflow: hidden;
+}
+.foto-fecho[hidden] { display: none; }
+.foto-fecho img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+  display: block;
+}
+.foto-fecho::before,
+.foto-fecho::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 46%;
+  pointer-events: none;
+}
+.foto-fecho::before { top: 0; background: linear-gradient(180deg, var(--ivory), rgba(247, 242, 233, 0)); }
+.foto-fecho::after { bottom: 0; background: linear-gradient(0deg, var(--ivory), rgba(247, 242, 233, 0)); }
 
 /* ---------- seções ---------- */
 
@@ -644,8 +578,7 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
   background: var(--paper);
   border: 1px solid var(--gold-line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 24px 20px;
+  padding: 26px 22px;
   margin-top: 20px;
   display: flex;
   flex-direction: column;
@@ -656,8 +589,8 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
 .cartao-centro .botao { width: 100%; }
 
 /* cada seção sobe suavemente ao entrar na tela */
-.secao, .rodape { opacity: 0; transform: translateY(18px); }
-.secao.visivel, .rodape.visivel {
+.secao, .foto-fecho, .rodape { opacity: 0; transform: translateY(18px); }
+.secao.visivel, .foto-fecho.visivel, .rodape.visivel {
   opacity: 1;
   transform: none;
   transition: opacity 0.6s ease, transform 0.6s var(--suave);
@@ -676,9 +609,9 @@ main { max-width: 560px; margin: 0 auto; padding-bottom: 40px; }
 
 input[type="search"], textarea {
   width: 100%;
-  background: var(--ivory);
-  border: 1.5px solid var(--ivory-deep);
-  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--gold-line);
+  border-radius: 2px;
   padding: 13px 14px;
   resize: vertical;
   transition: border-color 0.2s, background-color 0.2s;
@@ -687,8 +620,7 @@ input[type="search"]::-webkit-search-decoration,
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 input[type="search"]:focus, textarea:focus {
   outline: none;
-  border-color: var(--gold-soft);
-  background: var(--paper);
+  border-color: var(--gold);
 }
 
 .busca-linha { display: flex; gap: 8px; }
@@ -696,30 +628,30 @@ input[type="search"]:focus, textarea:focus {
 
 .botao {
   position: relative;
-  background: linear-gradient(150deg, #4b5c40, #2f3a2a);
+  background: var(--olive);
   color: var(--ivory);
-  border: none;
-  border-radius: 999px;
-  padding: 14px 24px;
+  border: 1px solid var(--olive);
+  border-radius: 2px;
+  padding: 15px 22px;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
   text-align: center;
   text-decoration: none;
   display: inline-block;
-  box-shadow: 0 8px 20px rgba(47, 58, 42, 0.18);
-  transition: transform 0.2s var(--suave), opacity 0.15s, box-shadow 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.2s var(--suave), opacity 0.15s;
 }
-.botao:hover { transform: translateY(-1px); }
-.botao:active { transform: scale(0.97); box-shadow: none; }
-.botao[disabled] { opacity: 0.45; box-shadow: none; }
+.botao:hover { background: var(--ink); border-color: var(--ink); }
+.botao:active { transform: scale(0.98); }
+.botao[disabled] { opacity: 0.45; }
 .botao-cheio { width: 100%; }
 .botao-vazado {
-  background: var(--paper);
+  background: transparent;
   color: var(--ink);
-  border: 1.5px solid var(--gold-line);
-  box-shadow: none;
+  border-color: var(--gold-line);
 }
-.botao-vazado:hover { border-color: var(--gold-soft); }
+.botao-vazado:hover { background: transparent; color: var(--ink); border-color: var(--gold); }
 
 .voltar {
   background: none;
@@ -751,9 +683,9 @@ input[type="search"]:focus, textarea:focus {
 .achados button {
   width: 100%;
   text-align: left;
-  background: var(--ivory);
-  border: 1.5px solid var(--ivory-deep);
-  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--gold-line);
+  border-radius: 2px;
   padding: 13px 16px;
   display: flex;
   justify-content: space-between;
@@ -761,7 +693,7 @@ input[type="search"]:focus, textarea:focus {
   gap: 10px;
   transition: border-color 0.2s, transform 0.2s var(--suave);
 }
-.achados button:hover { border-color: var(--gold-soft); }
+.achados button:hover { border-color: var(--gold); }
 .achados button:active { transform: scale(0.99); }
 .achados .nome { font-weight: 700; }
 .achados .vagas { font-size: 0.78rem; color: var(--gold); font-weight: 700; white-space: nowrap; letter-spacing: 0.04em; }
@@ -784,9 +716,9 @@ input[type="search"]:focus, textarea:focus {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  background: var(--ivory);
-  border: 1.5px solid var(--ivory-deep);
-  border-radius: 18px;
+  background: var(--paper);
+  border: 1px solid var(--gold-line);
+  border-radius: 2px;
   padding: 16px 10px 14px;
   font-weight: 700;
   line-height: 1.2;
@@ -795,10 +727,10 @@ input[type="search"]:focus, textarea:focus {
 .opcao:active { transform: scale(0.98); }
 .opcao small { font-weight: 500; font-size: 0.74rem; color: var(--ink-faint); }
 .opcao-icone {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ivory-deep);
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
+  border: 1px solid var(--gold-line);
   background: var(--paper);
   display: grid;
   place-items: center;
@@ -807,16 +739,16 @@ input[type="search"]:focus, textarea:focus {
 }
 .opcao-icone::before {
   content: "";
-  width: 9px;
-  height: 15px;
+  width: 7px;
+  height: 12px;
   border: solid var(--paper);
   border-width: 0 2.5px 2.5px 0;
   transform: rotate(45deg) translate(-1px, -2px) scale(0);
   transition: transform 0.3s var(--suave);
 }
 .opcao-nao .opcao-icone::before {
-  width: 14px;
-  height: 2.5px;
+  width: 12px;
+  height: 2px;
   border: 0;
   background: var(--paper);
   transform: scale(0);
@@ -843,27 +775,25 @@ input[type="search"]:focus, textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  background: var(--ivory);
-  border: 1.5px solid var(--ivory-deep);
-  border-radius: 999px;
-  padding: 6px;
+  gap: 6px;
+  border: 1px solid var(--gold-line);
+  border-radius: 2px;
+  padding: 4px;
   align-self: center;
 }
 .contador-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: var(--paper);
-  box-shadow: 0 2px 8px rgba(47, 58, 42, 0.1);
+  width: 42px;
+  height: 42px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  background: var(--ivory);
   font-size: 1.5rem;
   line-height: 1;
   color: var(--olive);
   transition: transform 0.2s var(--suave), opacity 0.2s;
 }
 .contador-btn:active { transform: scale(0.92); }
-.contador-btn[disabled] { opacity: 0.3; box-shadow: none; }
+.contador-btn[disabled] { opacity: 0.3; }
 .contador-num {
   font-family: var(--font-display);
   font-weight: 500;
@@ -877,10 +807,9 @@ input[type="search"]:focus, textarea:focus {
 .cartao-ok .secao-super { margin-bottom: 0; }
 .cartao-ok .secao-super:empty { display: none; }
 .pronto-icone {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 1px solid var(--gold-line);
+  width: 56px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gold-line);
   display: grid;
   place-items: center;
   color: var(--olive);
@@ -896,9 +825,7 @@ input[type="search"]:focus, textarea:focus {
   font-size: 1.05rem;
   color: var(--ink-soft);
   padding: 12px 16px;
-  border-left: 2px solid var(--gold-soft);
-  background: var(--ivory);
-  border-radius: 0 14px 14px 0;
+  border-left: 1px solid var(--gold);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -936,7 +863,7 @@ input[type="search"]:focus, textarea:focus {
   width: 100%;
   background: var(--ivory);
   border: 1px solid var(--gold-line);
-  border-radius: 14px;
+  border-radius: 2px;
   padding: 12px 14px 14px;
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -972,18 +899,23 @@ input[type="search"]:focus, textarea:focus {
   color: var(--ink-faint);
 }
 .rodape-monograma {
-  width: 64px;
-  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   margin: 0 auto 12px;
-  border-radius: 50%;
-  border: 1px solid var(--gold-line);
-  display: grid;
-  place-items: center;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   color: var(--gold);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+}
+.rodape-monograma::before,
+.rodape-monograma::after {
+  content: "";
+  width: 44px;
+  height: 1px;
+  background: var(--gold-line);
 }
 .rodape-monograma:empty { display: none; }
 .rodape-nomes {
@@ -1014,7 +946,6 @@ input[type="search"]:focus, textarea:focus {
   max-width: 100%;
   max-height: 82vh;
   object-fit: contain;
-  border-radius: 14px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
   animation: chega 0.35s var(--suave) both;
 }
@@ -1029,7 +960,7 @@ input[type="search"]:focus, textarea:focus {
   background: var(--ink);
   color: var(--ivory);
   padding: 12px 20px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 0.9rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   opacity: 0;
@@ -1044,8 +975,7 @@ input[type="search"]:focus, textarea:focus {
 /* ---------- telas maiores ---------- */
 
 @media (min-width: 600px) {
-  .capa { padding-top: 76px; }
-  .capa-nomes { font-size: 3.6rem; }
+  .capa-nomes { font-size: 3.8rem; }
   .ramo { width: 136px; height: 250px; }
   .ramo-esq { top: -20px; left: -24px; }
   .ramo-dir { bottom: -46px; right: -28px; }
@@ -1053,9 +983,9 @@ input[type="search"]:focus, textarea:focus {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .secao, .rodape { opacity: 1; transform: none; }
+  .secao, .foto-fecho, .rodape { opacity: 1; transform: none; }
   .capa > *, .ramo, .ramo svg, .achados li, #detalhe-sim, .cd b, .pronto-icone, .carregando svg, .foto-cheia, .foto-cheia img,
-  .envelope, .envelope-super, .envelope-dica {
+  .selo-botao, .selo-anel, .capa-fechada-super, .capa-fechada-dica, .capa-fechada-para {
     animation: none !important;
   }
 }

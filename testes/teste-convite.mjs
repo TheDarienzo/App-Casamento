@@ -25,14 +25,18 @@ const foto = "data:image/jpeg;base64," + (await gerador.screenshot({ type: "jpeg
 await gerador.close();
 
 const marca = Date.now().toString(36);
+const chamar = async (corpo) => (await fetch(API_LOCAL, { method: "POST", headers: { "content-type": "text/plain", origin: "http://localhost:8123" }, body: JSON.stringify(corpo) })).json();
+// o casal nasce pela API (para ter sessão); o resto dos dados entra direto
+const conta = await chamar({ op: "criar_conta", usuario: "cv" + marca, senha: "senha-forte-123" });
+if (!conta.token) { console.log("não criou a conta:", JSON.stringify(conta)); process.exit(1); }
+const casal = { id: conta.casal };
 const db = new pg.Client({ connectionString: "postgresql://postgres@127.0.0.1:5499/casamento" });
 await db.connect();
 // o apelido é fixo no convite.js: só pode haver um casal com ele no banco local
 await db.query("delete from convite where slug = 'rayane-e-lucas'");
 // a API limita acessos por origem; rodadas seguidas do teste esgotam o limite
 await db.query("delete from acessos_convite");
-const { rows: [casal] } = await db.query(
-  "insert into casamentos (noiva, noivo, data_casamento, local, foto) values ('Rayane', 'Lucas', '2027-04-21T16:00', 'Casa das Pedras', $1) returning id", [foto]);
+await db.query("update casamentos set noiva = 'Rayane', noivo = 'Lucas', data_casamento = '2027-04-21T16:00', local = 'Casa das Pedras', foto = $1 where id = $2", [foto, casal.id]);
 await db.query(
   `insert into convite (casal_id, slug, publicado, mensagem, endereco, mapa_link, presentes_texto, pix_chave, pix_nome, traje, prazo_confirmacao)
    values ($1, 'rayane-e-lucas', true, 'Queremos muito você com a gente.', 'Estrada da Guia, km 12', 'https://maps.google.com/?q=x',
@@ -71,19 +75,19 @@ const abrirPagina = async (url) => {
 console.log("\n0) envelope");
 await p.goto(APP, { waitUntil: "domcontentloaded" });
 await p.waitForSelector("#envelope:not([hidden])", { timeout: 8000 });
-checa("convite chega fechado num envelope", await p.$eval("#pagina", (e) => e.hidden));
-checa("envelope mostra os nomes, a data e o selo", (await texto(p, "#env-nomes")) === "Rayane & Lucas" && (await texto(p, "#env-data")) === "21 · 04 · 2027" && (await texto(p, "#env-selo")) === "R&L", await texto(p, ".env-carta"));
-checa("sem link pessoal, não há nome no envelope", (await texto(p, "#env-para")) === "");
-checa("cartão e lacre com o layout certo (flex/grid)", (await p.evaluate(() => [getComputedStyle(document.querySelector(".env-carta")).display, getComputedStyle(document.querySelector(".env-selo")).display].join("+"))) === "flex+grid");
+checa("convite chega fechado, com as portas e o lacre", (await p.$eval("#pagina", (e) => e.hidden)) && (await p.$$eval(".porta", (ps) => ps.length === 2)));
+checa("lacre traz o monograma", (await texto(p, "#env-selo")) === "R&L", await texto(p, "#env-selo"));
+checa("sem link pessoal, não há nome na capa", (await texto(p, "#env-para")) === "");
+checa("lacre centralizado (grid)", (await p.evaluate(() => getComputedStyle(document.querySelector("#env-selo")).display)) === "grid");
 const t0 = Date.now();
 await p.click("#btn-abrir", { force: true });
 await p.waitForSelector("#pagina:not([hidden])", { timeout: 6000 });
 await p.waitForFunction(() => document.querySelector("#envelope").hidden, null, { timeout: 6000 });
-checa("toque abre o envelope e revela a página em ~2 s", Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
+checa("toque no lacre abre as portas e revela a página em ~2 s", Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
 await p.goto("about:blank");
 await p.goto(APP, { waitUntil: "domcontentloaded" });
 await p.waitForSelector("#pagina:not([hidden])", { timeout: 8000 });
-checa("na mesma aba, o envelope não aparece de novo", await p.$eval("#envelope", (e) => e.hidden));
+checa("na mesma aba, a capa fechada não aparece de novo", await p.$eval("#envelope", (e) => e.hidden));
 
 console.log("\n1) capa");
 await p.waitForTimeout(800);
@@ -135,7 +139,7 @@ await p.evaluate(() => sessionStorage.removeItem("convite-aberto"));
 await p.goto("about:blank");
 await p.goto(APP + "#" + codigo[idB], { waitUntil: "domcontentloaded" });
 await p.waitForSelector("#envelope:not([hidden])", { timeout: 8000 });
-checa("envelope vem com o nome da família escrito", (await texto(p, "#env-para")) === `Para Ana Paula Teste ${marca}`, await texto(p, "#env-para"));
+checa("capa fechada vem com o nome da família", (await texto(p, "#env-para")) === `Para Ana Paula Teste ${marca}`, await texto(p, "#env-para"));
 await p.click("#btn-abrir", { force: true });
 await p.waitForSelector("#pagina:not([hidden])", { timeout: 6000 });
 await p.waitForFunction(() => document.querySelector("#envelope").hidden, null, { timeout: 6000 });
@@ -158,6 +162,22 @@ for (const [chave, esperado] of [["65999887766", "Celular (65) 99988-7766"], ["+
   checa(`chave "${chave}"`, (await pixNaTela()) === esperado, await pixNaTela());
 }
 await db2.end();
+console.log("\n5) foto do convite em alta, fora do estado");
+const gerador2 = await b.newPage({ viewport: { width: 900, height: 1200 } });
+await gerador2.setContent('<body style="margin:0"><div style="width:900px;height:1200px;background:linear-gradient(135deg,#c98a80,#3b5230)"></div></body>');
+const fotoGrande = "data:image/jpeg;base64," + (await gerador2.screenshot({ type: "jpeg", quality: 85 })).toString("base64");
+await gerador2.close();
+const subiu = await chamar({ op: "foto_convite", token: conta.token, versao: "36", foto: fotoGrande });
+checa("foto_convite grava a foto grande", subiu.ok === true && subiu.tamanho === fotoGrande.length, JSON.stringify(subiu).slice(0, 80));
+const info = await chamar({ op: "convite_info", slug: "rayane-e-lucas" });
+checa("convite_info passa a devolver a foto grande", info.foto === fotoGrande, `${(info.foto || "").length} chars`);
+await abrirPagina(APP);
+checa("a capa usa a foto grande", await p.$eval("#capa-img", (i) => i.naturalWidth === 900 && i.naturalHeight === 1200), await p.$eval("#capa-img", (i) => i.naturalWidth + "x" + i.naturalHeight));
+const invalida = await chamar({ op: "foto_convite", token: conta.token, versao: "36", foto: "data:text/html;base64,PGI+" });
+checa("foto em formato errado é recusada (400)", invalida.erro !== undefined, JSON.stringify(invalida));
+const apagou = await chamar({ op: "foto_convite", token: conta.token, versao: "36", foto: "" });
+const info2 = await chamar({ op: "convite_info", slug: "rayane-e-lucas" });
+checa("foto vazia volta para a do app", apagou.ok === true && info2.foto === foto);
 checa("sem erros de JavaScript", erros.length === 0, erros.join(" | "));
 
 await b.close();
