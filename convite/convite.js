@@ -269,7 +269,11 @@
   // paraNome: a família do link pessoal, escrita na capa fechada
   function mostrarEnvelope(nomes, paraNome) {
     const iniciais = $("#rodape-monograma").textContent.replace(/\s/g, "");
-    $("#env-selo").textContent = iniciais || (nomes ? nomes[0].toUpperCase() : "");
+    const monograma = iniciais || (nomes ? nomes[0].toUpperCase() : "");
+    $("#env-selo").textContent = monograma;
+    $(".selo-sombra").textContent = monograma;
+    $("#env-nomes").textContent = nomes || "Nosso Casamento";
+    $("#env-data").textContent = $("#rodape-fina").textContent;
     $("#env-para").textContent = paraNome ? "Para " + paraNome : "";
     $("#envelope").hidden = false;
   }
