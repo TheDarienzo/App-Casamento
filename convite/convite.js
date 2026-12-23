@@ -17,6 +17,7 @@
   let convidado = null; // família identificada
   let vaiComparecer = null;
   let pessoas = 1;
+  let monogramaCasal = ""; // iniciais do casal, só para o cunho do lacre
 
   async function api(corpo) {
     // text/plain evita o pedido de permissão prévia do navegador
@@ -180,7 +181,7 @@
       ? `${String(dataRodape.getDate()).padStart(2, "0")} · ${String(dataRodape.getMonth() + 1).padStart(2, "0")} · ${dataRodape.getFullYear()}`
       : "";
     const iniciais = [convite.noiva, convite.noivo].filter(Boolean).map((n) => n.trim()[0].toUpperCase());
-    $("#rodape-monograma").textContent = iniciais.length === 2 ? `${iniciais[0]} & ${iniciais[1]}` : "";
+    monogramaCasal = iniciais.length === 2 ? `${iniciais[0]}&${iniciais[1]}` : "";
     document.title = (nomes || "Nosso Casamento") + " — Convite";
 
     if (convite.foto) {
@@ -420,8 +421,7 @@
 
   // paraNome: a família do link pessoal, escrita na capa fechada
   function mostrarEnvelope(nomes, paraNome) {
-    const iniciais = $("#rodape-monograma").textContent.replace(/\s/g, "");
-    const monograma = iniciais || (nomes ? nomes[0].toUpperCase() : "");
+    const monograma = monogramaCasal || (nomes ? nomes[0].toUpperCase() : "");
     $("#env-selo").textContent = monograma;
     const tela = $("#selo-canvas");
     const desenhar = () => { try { desenharLacre(tela, monograma); } catch (e) { console.error("lacre:", e); } };

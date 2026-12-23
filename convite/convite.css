@@ -950,32 +950,26 @@ input[type="search"]:focus, textarea:focus {
   padding: 48px 20px 24px;
   color: var(--ink-faint);
 }
-.rodape-monograma {
+/* a assinatura: só os nomes, entre dois filetes, e a data embaixo */
+.rodape-nomes {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  margin: 0 auto 12px;
-  font-family: var(--font-nomes);
-  font-size: 1.9rem;
-  color: var(--gold);
-  letter-spacing: 0.04em;
-}
-.rodape-monograma::before,
-.rodape-monograma::after {
-  content: "";
-  width: 44px;
-  height: 1px;
-  background: var(--gold-line);
-}
-.rodape-monograma:empty { display: none; }
-.rodape-nomes {
+  gap: 18px;
   font-family: var(--font-nomes);
   font-size: 2.2rem;
   line-height: 1.1;
   color: var(--ink-soft);
 }
-.rodape-fina { font-size: 0.78rem; margin-top: 6px; letter-spacing: 0.3em; color: var(--gold); }
+.rodape-nomes::before,
+.rodape-nomes::after {
+  content: "";
+  flex: 0 0 36px;
+  height: 1px;
+  background: var(--gold-line);
+}
+.rodape-nomes:empty { display: none; }
+.rodape-fina { font-size: 0.78rem; margin-top: 10px; letter-spacing: 0.3em; color: var(--gold); }
 .rodape-fina:empty { display: none; }
 
 .foto-cheia {

@@ -101,7 +101,7 @@ checa("contagem anda a cada segundo", (await texto(p, "#cd-seg")) !== seg0, `${s
 const pixNaTela = () => p.$eval("#pix-chave", (e) => (e.querySelector("small") ? e.querySelector("small").textContent + " " : "") + e.lastChild.textContent.trim());
 checa("chave Pix de CPF com pontos e traço", (await pixNaTela()) === "CPF 053.162.021-20", await pixNaTela());
 checa("foto na capa", await p.$eval("#capa-foto", (e) => !e.hidden));
-checa("monograma e data no rodapé", (await texto(p, "#rodape-monograma")) === "R & L" && (await texto(p, "#rodape-fina")) === "21 · 04 · 2027");
+checa("assinatura e data no rodapé, sem monograma repetido", (await texto(p, "#rodape-nomes")) === "Rayane & Lucas" && (await texto(p, "#rodape-fina")) === "21 · 04 · 2027" && !(await p.$("#rodape-monograma")));
 checa("sem emoji na página", !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(await p.$eval("#pagina", (e) => e.textContent)));
 await p.click("#btn-foto");
 await p.waitForTimeout(300);
