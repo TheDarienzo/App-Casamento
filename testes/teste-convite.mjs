@@ -55,14 +55,45 @@ await ctx.route(API_PROD, async (route) => {
 const p = await ctx.newPage();
 const erros = []; p.on("pageerror", (e) => erros.push(String(e)));
 
-console.log("\n1) capa");
+// abre a página; se o envelope aparecer, toca nele e espera abrir
+const abrirPagina = async (url) => {
+  await p.goto("about:blank");
+  await p.goto(url, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#envelope:not([hidden]), #pagina:not([hidden])", { timeout: 8000 });
+  if (await p.$eval("#envelope", (e) => !e.hidden)) {
+    await p.click("#btn-abrir", { force: true });
+    await p.waitForSelector("#pagina:not([hidden])", { timeout: 6000 });
+    await p.waitForFunction(() => document.querySelector("#envelope").hidden, null, { timeout: 6000 });
+  }
+  await p.waitForTimeout(300);
+};
+
+console.log("\n0) envelope");
+await p.goto(APP, { waitUntil: "domcontentloaded" });
+await p.waitForSelector("#envelope:not([hidden])", { timeout: 8000 });
+checa("convite chega fechado num envelope", await p.$eval("#pagina", (e) => e.hidden));
+checa("envelope mostra os nomes, a data e o selo", (await texto(p, "#env-nomes")) === "Rayane & Lucas" && (await texto(p, "#env-data")) === "21 · 04 · 2027" && (await texto(p, "#env-selo")) === "R&L", await texto(p, ".env-carta"));
+const t0 = Date.now();
+await p.click("#btn-abrir", { force: true });
+await p.waitForSelector("#pagina:not([hidden])", { timeout: 6000 });
+await p.waitForFunction(() => document.querySelector("#envelope").hidden, null, { timeout: 6000 });
+checa("toque abre o envelope e revela a página em ~2 s", Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
+await p.goto("about:blank");
 await p.goto(APP, { waitUntil: "domcontentloaded" });
 await p.waitForSelector("#pagina:not([hidden])", { timeout: 8000 });
+checa("na mesma aba, o envelope não aparece de novo", await p.$eval("#envelope", (e) => e.hidden));
+
+console.log("\n1) capa");
 await p.waitForTimeout(800);
 checa("nomes um sobre o outro com o &", (await p.$$eval("#capa-nomes .nome", (ns) => ns.map((n) => n.textContent))).join("+") === "Rayane+Lucas");
 checa("data em bloco: dia, mês e ano", (await texto(p, "#capa-data")).replace(/\s+/g, "").includes("quarta-feira21abril2027"), await texto(p, "#capa-data"));
 checa("hora cheia vira '16h'", (await texto(p, "#capa-data")).includes("16h"));
 checa("contagem regressiva visível", await p.$eval("#contagem", (e) => !e.hidden && /\d/.test(e.textContent)));
+const seg0 = await texto(p, "#cd-seg");
+await p.waitForTimeout(1600);
+checa("contagem anda a cada segundo", (await texto(p, "#cd-seg")) !== seg0, `${seg0} → ${await texto(p, "#cd-seg")}`);
+const pixNaTela = () => p.$eval("#pix-chave", (e) => (e.querySelector("small") ? e.querySelector("small").textContent + " " : "") + e.lastChild.textContent.trim());
+checa("chave Pix de CPF com pontos e traço", (await pixNaTela()) === "CPF 053.162.021-20", await pixNaTela());
 checa("foto na capa", await p.$eval("#capa-foto", (e) => !e.hidden));
 checa("monograma e data no rodapé", (await texto(p, "#rodape-monograma")) === "R & L" && (await texto(p, "#rodape-fina")) === "21 · 04 · 2027");
 checa("sem emoji na página", !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(await p.$eval("#pagina", (e) => e.textContent)));
@@ -98,8 +129,8 @@ const r = await (await fetch(API_LOCAL, { method: "POST", headers: { "content-ty
 checa("servidor gravou 2 pessoas confirmadas", r.confirmado === true && r.pessoasConfirmadas === 2 && r.recado === "Estaremos lá!", JSON.stringify(r));
 
 console.log("\n3) link pessoal de quem já respondeu");
-await p.goto("about:blank");
-await p.goto(APP + "#" + codigo[idB], { waitUntil: "domcontentloaded" });
+await p.evaluate(() => sessionStorage.removeItem("convite-aberto"));
+await abrirPagina(APP + "#" + codigo[idB]);
 await p.waitForSelector("#passo-pronto:not([hidden])", { timeout: 8000 });
 checa("abre direto na resposta anterior", (await texto(p, "#pronto-super")) === "Ana, você já respondeu", await texto(p, "#pronto-super"));
 checa("mostra pessoas e a data da resposta", (await texto(p, "#pronto-texto")).includes("3 pessoas, em 19 de dezembro"), await texto(p, "#pronto-texto"));
@@ -110,6 +141,15 @@ await p.click("#btn-nao-vou");
 await p.click("#btn-enviar");
 await p.waitForSelector("#passo-pronto:not([hidden])", { timeout: 5000 });
 checa("mudou para 'não poderei ir'", (await texto(p, "#pronto-titulo")) === "Obrigado por avisar" && (await p.$eval("#pronto-icone", (e) => e.dataset.tipo === "nao")));
+console.log("\n4) outros tipos de chave Pix");
+const db2 = new pg.Client({ connectionString: "postgresql://postgres@127.0.0.1:5499/casamento" });
+await db2.connect();
+for (const [chave, esperado] of [["65999887766", "Celular (65) 99988-7766"], ["+55 65 3322-1100", "Telefone +55 (65) 3322-1100"], ["12345678000195", "CNPJ 12.345.678/0001-95"], ["noivos@exemplo.com.br", "E-mail noivos@exemplo.com.br"], ["123e4567-e89b-12d3-a456-426614174000", "Chave aleatória 123e4567-e89b-12d3-a456-426614174000"]]) {
+  await db2.query("update convite set pix_chave = $1 where slug = 'rayane-e-lucas'", [chave]);
+  await abrirPagina(APP);
+  checa(`chave "${chave}"`, (await pixNaTela()) === esperado, await pixNaTela());
+}
+await db2.end();
 checa("sem erros de JavaScript", erros.length === 0, erros.join(" | "));
 
 await b.close();

@@ -63,6 +63,23 @@
     <p id="aviso-texto">Confira o endereço com os noivos.</p>
   </div>
 
+  <!-- o envelope: a pessoa toca para abrir, e só então vê o convite -->
+  <div class="envelope-tela" id="envelope" hidden>
+    <p class="envelope-super" id="envelope-super">Você está convidado</p>
+    <button type="button" class="envelope" id="btn-abrir" aria-label="Abrir o convite">
+      <span class="env-verso"></span>
+      <span class="env-carta">
+        <small>Casamento de</small>
+        <b id="env-nomes">Nosso Casamento</b>
+        <i id="env-data"></i>
+      </span>
+      <span class="env-frente"></span>
+      <span class="env-aba"></span>
+      <span class="env-selo" id="env-selo"></span>
+    </button>
+    <p class="envelope-dica">Toque para abrir</p>
+  </div>
+
   <main id="pagina" hidden>
 
     <!-- ---------- capa ---------- -->
@@ -87,6 +104,7 @@
           <div class="cd"><b id="cd-dias">–</b><span>dias</span></div>
           <div class="cd"><b id="cd-horas">–</b><span>horas</span></div>
           <div class="cd"><b id="cd-min">–</b><span>min</span></div>
+          <div class="cd"><b id="cd-seg">–</b><span>seg</span></div>
         </div>
       </div>
 

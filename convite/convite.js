@@ -61,11 +61,12 @@
     });
   }
 
-  // troca o número só quando muda, com um pulso curto
-  function mostrarNumero(id, valor) {
+  // troca o número só quando muda; dias, horas e minutos pulsam ao mudar
+  function mostrarNumero(id, valor, pulsar) {
     const el = $(id);
     if (el.textContent === valor) return;
     el.textContent = valor;
+    if (!pulsar) return;
     el.classList.remove("pulsa");
     void el.offsetWidth; // reinicia a animação
     el.classList.add("pulsa");
@@ -84,11 +85,48 @@
     const horas = Math.floor(resta / 36e5);
     resta -= horas * 36e5;
     const min = Math.floor(resta / 6e4);
-    mostrarNumero("#cd-dias", String(dias));
-    mostrarNumero("#cd-horas", String(horas).padStart(2, "0"));
-    mostrarNumero("#cd-min", String(min).padStart(2, "0"));
+    resta -= min * 6e4;
+    const seg = Math.floor(resta / 1e3);
+    mostrarNumero("#cd-dias", String(dias), true);
+    mostrarNumero("#cd-horas", String(horas).padStart(2, "0"), true);
+    mostrarNumero("#cd-min", String(min).padStart(2, "0"), true);
+    mostrarNumero("#cd-seg", String(seg).padStart(2, "0"), false);
     $("#contagem").hidden = false;
   }
+
+  /* ---------- chave Pix ---------- */
+
+  function cpfValido(d) {
+    if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+    const digito = (n) => {
+      let soma = 0;
+      for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+      const resto = (soma * 10) % 11;
+      return resto === 10 ? 0 : resto;
+    };
+    return digito(9) === Number(d[9]) && digito(10) === Number(d[10]);
+  }
+
+  // Mostra a chave do jeito que a pessoa reconhece: CPF com pontos e traço,
+  // CNPJ com barra, telefone com DDD. E-mail e chave aleatória ficam como
+  // estão. Devolve { tipo, texto }.
+  function formatarPix(chave) {
+    const c = String(chave || "").trim();
+    if (!c) return { tipo: "", texto: "" };
+    if (c.includes("@")) return { tipo: "E-mail", texto: c };
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c)) return { tipo: "Chave aleatória", texto: c };
+    // só vale formatar o que é número (com ou sem pontuação já digitada)
+    if (/[^\d\s().+\-\/]/.test(c)) return { tipo: "Chave Pix", texto: c };
+    const d = c.replace(/\D/g, "");
+    if (d.length === 14) return { tipo: "CNPJ", texto: `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` };
+    if (d.length === 13 && d.startsWith("55")) return { tipo: "Celular", texto: `+55 (${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}` };
+    if (d.length === 12 && d.startsWith("55")) return { tipo: "Telefone", texto: `+55 (${d.slice(2, 4)}) ${d.slice(4, 8)}-${d.slice(8)}` };
+    if (d.length === 11 && cpfValido(d)) return { tipo: "CPF", texto: `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` };
+    if (d.length === 11) return { tipo: "Celular", texto: `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` };
+    if (d.length === 10) return { tipo: "Telefone", texto: `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` };
+    return { tipo: "Chave Pix", texto: c };
+  }
+  let pixFormatado = { tipo: "", texto: "" };
 
   // Arquivo de calendário gerado aqui mesmo, sem servidor: funciona no
   // iPhone e no Android, e entra na agenda com lembrete do próprio celular.
@@ -166,7 +204,7 @@
         `<span class="data-linha"><b>${alvo.getDate()}</b><i>${escapar(mes)}</i><em>${alvo.getFullYear()}</em></span>` +
         `<span class="data-hora">às ${escapar(hora)}</span>`;
       atualizarContagem();
-      setInterval(atualizarContagem, 30000);
+      setInterval(atualizarContagem, 1000);
     }
     $("#capa-mensagem").textContent = convite.mensagem || "";
 
@@ -196,7 +234,9 @@
         $("#btn-presentes").hidden = false;
       }
       if (convite.pixChave) {
-        $("#pix-chave").textContent = convite.pixChave;
+        pixFormatado = formatarPix(convite.pixChave);
+        $("#pix-chave").innerHTML =
+          (pixFormatado.tipo ? `<small>${escapar(pixFormatado.tipo)}</small>` : "") + escapar(pixFormatado.texto);
         $("#pix-nome").textContent = convite.pixNome ? "Em nome de " + convite.pixNome : "";
         $("#bloco-pix").hidden = false;
       }
@@ -210,9 +250,46 @@
     }
 
     $("#carregando").hidden = true;
-    $("#pagina").hidden = false;
     revelarSecoes();
+    // na primeira abertura da aba, o convite chega fechado num envelope
+    let jaAbriu = false;
+    try { jaAbriu = sessionStorage.getItem("convite-aberto") === "1"; } catch {}
+    if (jaAbriu) $("#pagina").hidden = false;
+    else mostrarEnvelope(nomes);
   }
+
+  /* ---------- envelope ---------- */
+
+  function mostrarEnvelope(nomes) {
+    $("#env-nomes").textContent = nomes || "Nosso Casamento";
+    $("#env-data").textContent = $("#rodape-fina").textContent;
+    $("#env-selo").textContent = $("#rodape-monograma").textContent.replace(/\s/g, "");
+    $("#envelope").hidden = false;
+  }
+
+  let abrindoEnvelope = false;
+  function abrirEnvelope() {
+    if (abrindoEnvelope) return;
+    abrindoEnvelope = true;
+    try { sessionStorage.setItem("convite-aberto", "1"); } catch {}
+    const tela = $("#envelope");
+    const pagina = $("#pagina");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      tela.hidden = true;
+      pagina.hidden = false;
+      return;
+    }
+    tela.classList.add("abrindo");
+    // a aba sobe e o cartão sai; então o envelope se afasta e a página
+    // já aparece por baixo, com a capa chegando em cascata
+    setTimeout(() => {
+      pagina.hidden = false;
+      tela.classList.add("saindo");
+    }, 1500);
+    setTimeout(() => { tela.hidden = true; }, 2050);
+  }
+  $("#btn-abrir").addEventListener("click", abrirEnvelope);
+  $("#envelope").addEventListener("click", abrirEnvelope);
 
   // as seções sobem suavemente conforme entram na tela
   function revelarSecoes() {
@@ -413,8 +490,9 @@
     if (e.key === "Escape") $("#foto-cheia").hidden = true;
   });
 
+  // copia do jeito que está na tela (com a pontuação); os bancos aceitam
   $("#btn-copiar-pix").addEventListener("click", async () => {
-    const chave = convite.pixChave || "";
+    const chave = pixFormatado.texto || convite.pixChave || "";
     try {
       await navigator.clipboard.writeText(chave);
       aviso("Chave Pix copiada");

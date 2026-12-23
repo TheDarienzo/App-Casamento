@@ -181,6 +181,17 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
   link encaminhado acha o próprio nome pela busca.
 - O convite só aparece com `convite.publicado = true`.
 - O service worker do app não intercepta `/convite`.
+- Visual de papelaria fina (`convite.css`): marfim, foto em arco, Fraunces
+  grande, filetes dourados, ramos de oliveira em SVG (as cores vão como
+  atributos no `<symbol>`, porque CSS não alcança o que está dentro do
+  `<use>`). Sem emoji. O convite chega fechado num **envelope** que a
+  pessoa toca para abrir (aba gira, cartão sai, tudo com transform e
+  opacity); `sessionStorage["convite-aberto"]` evita repetir na mesma aba.
+- A chave Pix é mostrada formatada conforme o tipo (CPF com pontos e
+  traço, CNPJ, celular com DDD; e-mail e chave aleatória como estão) e é
+  copiada do jeito que aparece. A contagem regressiva anda a cada segundo.
+- Quem já respondeu e abre o link de novo vê a resposta gravada, com data
+  (`respondidoEm`, `api/sql/004`) e recado.
 
 ## Publicação
 
