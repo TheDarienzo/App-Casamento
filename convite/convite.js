@@ -295,11 +295,11 @@
     // as letras, numa máscara própria: dão relevo e também recebem a cor da tinta
     g.fillStyle = "#000";
     g.fillRect(0, 0, T, T);
-    g.filter = "blur(1.6px)";
+    g.filter = "blur(1.2px)";
     g.fillStyle = "#fff";
-    // as letras cabem dentro do anel do cunho, com traço firme para o relevo
-    const corpo = Math.round(T * (monograma.length > 3 ? 0.13 : 0.165));
-    g.font = `italic 700 ${corpo}px "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif`;
+    // o monograma na caligráfica, cabendo dentro do anel do cunho
+    const corpo = Math.round(T * (monograma.length > 3 ? 0.19 : 0.25));
+    g.font = `400 ${corpo}px "Great Vibes", "Playfair Display", cursive`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(monograma, cx, cy + T * 0.014, Rc * 1.3);
@@ -329,7 +329,7 @@
         }
         // cera que não é perfeitamente lisa
         h += 0.012 * Math.sin(x / 11 + y / 17) + 0.009 * Math.cos(x / 7 - y / 13);
-        h += (relevo[i * 4] / 255) * 0.26 + (letras[i * 4] / 255) * 0.22;
+        h += (relevo[i * 4] / 255) * 0.26 + (letras[i * 4] / 255) * 0.15;
         H[i] = h;
       }
     }
@@ -399,7 +399,7 @@
     if (document.fonts && document.fonts.load) {
       let feito = false;
       const uma = () => { if (!feito) { feito = true; desenhar(); } };
-      document.fonts.load('italic 600 100px "Cormorant Garamond"').then(uma, uma);
+      document.fonts.load('400 100px "Great Vibes"').then(uma, uma);
       setTimeout(uma, 1500);
     } else {
       desenhar();

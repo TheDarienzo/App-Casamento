@@ -182,8 +182,10 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
 - O convite só aparece com `convite.publicado = true`.
 - O service worker do app não intercepta `/convite`.
 - Visual de papelaria fina (`convite.css`): marfim, foto em largura total
-  dissolvendo no papel, **Cormorant Garamond** nos títulos e nomes (serifa
-  fina de papelaria; só nesta página — o app segue com Fraunces), cantos
+  dissolvendo no papel, **Playfair Display** nos títulos e **Great Vibes**
+  (caligráfica, escolhida pelo casal em 23/12/2026) só nos nomes, no "&",
+  no monograma do lacre e na assinatura do rodapé — só nesta página; o
+  app segue com Fraunces e sem fonte manuscrita —, cantos
   quase retos, sem linhas de divisão, ramos de oliveira em SVG (as cores
   vão como atributos no `<symbol>`, porque CSS não alcança o que está
   dentro do `<use>`). Sem emoji. O convite chega **fechado**: um cartão
