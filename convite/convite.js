@@ -672,6 +672,28 @@
     }
   });
 
+  /* ---------- versão nova publicada com a aba aberta ---------- */
+
+  // O convite não tem service worker. Quando a aba volta para a frente
+  // depois de um tempo, busca o próprio HTML (que nunca fica guardado) e
+  // compara a versão carimbada no js; mudou, recarrega — a não ser que a
+  // pessoa esteja no meio da resposta.
+  const VERSAO_DAQUI = (/[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || "") || [])[1];
+  let escondidoEm = 0;
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "hidden") { escondidoEm = Date.now(); return; }
+    if (!VERSAO_DAQUI || !escondidoEm || Date.now() - escondidoEm < 60 * 1000) return;
+    escondidoEm = 0;
+    const ativo = document.activeElement;
+    const respondendo = !$("#passo-resposta").hidden || (ativo && /^(INPUT|TEXTAREA)$/.test(ativo.tagName));
+    if (respondendo) return;
+    try {
+      const resposta = await fetch(location.pathname, { cache: "no-store" });
+      const nova = (/convite\.js\?v=(\d+)/.exec(await resposta.text()) || [])[1];
+      if (nova && nova !== VERSAO_DAQUI) location.reload();
+    } catch {}
+  });
+
   /* ---------- início ---------- */
 
   function semConvite(texto) {

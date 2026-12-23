@@ -13,7 +13,9 @@ Endereço: `https://app-production-ee3008d8.up.railway.app`
 Para publicar uma atualização:
 
 1. `node scripts/subir-versao.mjs` (sobe o número da versão em `sw.js` e
-   `js/app.js` — é o que faz os celulares perceberem a novidade).
+   `js/app.js` — é o que faz os celulares perceberem a novidade — e carimba
+   a mesma versão em `convite.css?v=` e `convite.js?v=` no
+   `convite/index.html`, para o convite também abrir sempre atualizado).
 2. Rodar os testes de `testes/` (ver `CLAUDE.md`).
 3. Commit e push. Em cerca de um minuto o Railway publica; **ao abrir o
    app**, cada celular busca a versão nova e se atualiza sozinho.

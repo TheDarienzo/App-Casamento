@@ -107,7 +107,9 @@ estado e a base — só os cadastros que este aparelho mudou.
   link de recuperação, senha nova — contra a API local com `MAIL_DEBUG=1`)
   e `teste-convite.mjs` (página pública do convite: capa, busca, resposta,
   link pessoal de quem já respondeu — cria os dados no banco local e desvia
-  a chamada da API de produção para a local).
+  a chamada da API de produção para a local) e `teste-recarga-convite.mjs`
+  (a aba do convite recarrega sozinha quando volta e há versão nova, e não
+  recarrega no meio da resposta).
   Todos têm de passar antes de publicar. Para a API local: Postgres em
   `127.0.0.1:5499` (initdb como usuário não-root) e
   `DATABASE_URL=postgresql://postgres@127.0.0.1:5499/casamento PORT=8125 MAIL_DEBUG=1 node api/servidor.js`;
@@ -180,7 +182,12 @@ Página pública que os convidados abrem. Fica no mesmo endereço, em
   (`/convite/#codigo`) abre a página já com o nome dela. Quem receber o
   link encaminhado acha o próprio nome pela busca.
 - O convite só aparece com `convite.publicado = true`.
-- O service worker do app não intercepta `/convite`.
+- O service worker do app não intercepta `/convite`. Contra versão velha
+  no celular: `/convite/*` sai com `Cache-Control: no-store` (navegador de
+  aplicativo nem sempre revalida), o `index.html` pede `convite.css?v=N` e
+  `convite.js?v=N` (carimbo que `subir-versao.mjs` sobe junto com a versão)
+  e, ao voltar para a aba depois de 1 min, a página busca o próprio HTML
+  e recarrega se a versão mudou (menos no meio da resposta).
 - Visual de papelaria fina (`convite.css`): marfim, foto em largura total
   dissolvendo no papel, **Playfair Display** nos títulos e **Great Vibes**
   (caligráfica, escolhida pelo casal em 23/12/2026) só nos nomes, no "&",

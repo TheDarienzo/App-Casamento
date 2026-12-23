@@ -32,7 +32,10 @@
   Cache-Control: no-cache
 /js/*
   Cache-Control: no-cache
+# O convite não passa pelo service worker e é aberto em navegadores de
+# aplicativos (WhatsApp, Instagram) que nem sempre revalidam: nada fica
+# guardado, e o index.html pede css e js com ?v=<versão> (subir-versao.mjs).
 /convite/*
-  Cache-Control: no-cache
+  Cache-Control: no-store
 /icons/*
   Cache-Control: public, max-age=86400
