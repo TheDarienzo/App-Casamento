@@ -271,7 +271,6 @@
     const iniciais = $("#rodape-monograma").textContent.replace(/\s/g, "");
     const monograma = iniciais || (nomes ? nomes[0].toUpperCase() : "");
     $("#env-selo").textContent = monograma;
-    $(".selo-sombra").textContent = monograma;
     $("#env-nomes").textContent = nomes || "Nosso Casamento";
     $("#env-data").textContent = $("#rodape-fina").textContent;
     $("#env-para").textContent = paraNome ? "Para " + paraNome : "";

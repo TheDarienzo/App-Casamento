@@ -118,7 +118,7 @@ button { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 11vh 24px 7vh;
+  padding: 11vh 24px 9vh;
   --sombra-texto: 0 1px 1px rgba(40, 50, 30, 0.28);
 }
 @media (min-width: 560px) and (min-height: 700px) {
@@ -132,49 +132,58 @@ button { cursor: pointer; }
   }
 }
 
-/* as duas folhas de papel verde-sálvia: grão fino, vinheta nas bordas e
-   vinco no meio; tudo gradiente, sem filtro */
+/* as duas folhas de papel verde-oliva: grão fino, vinheta nas bordas e a
+   dobra do meio marcada por sombra, não por um fio; tudo gradiente */
 .porta {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 50.5%;
   background:
-    repeating-linear-gradient(0deg, rgba(40, 50, 30, 0.04) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px),
-    radial-gradient(ellipse 120% 90% at 50% 40%, rgba(255, 255, 255, 0.08), transparent 55%, rgba(40, 50, 30, 0.2) 100%),
-    linear-gradient(180deg, #afbb9c 0%, #a3b190 55%, #97a585 100%);
+    repeating-linear-gradient(0deg, rgba(20, 28, 14, 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse 120% 90% at 50% 40%, rgba(255, 255, 255, 0.06), transparent 55%, rgba(20, 28, 14, 0.22) 100%),
+    linear-gradient(180deg, #74836a 0%, #68775d 55%, #5f6d55 100%);
   transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1) 0.3s;
 }
-.porta-esq {
-  left: 0;
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.22), 10px 0 24px rgba(30, 40, 24, 0.22);
-}
-.porta-dir {
+.porta-esq { left: 0; }
+.porta-esq::after {
+  /* a luz pega a folha da esquerda junto da dobra */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
   right: 0;
-  box-shadow: inset 1px 0 0 rgba(40, 50, 30, 0.22);
+  width: 34px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08));
+}
+.porta-dir { right: 0; }
+.porta-dir::before {
+  /* e a sombra cai na folha da direita */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 56px;
+  background: linear-gradient(90deg, rgba(15, 22, 10, 0.32), rgba(15, 22, 10, 0.1) 40%, transparent);
 }
 
-/* borda gravada em tom sobre tom e os ramos em relevo nos cantos */
-.cartao-borda {
+/* folhagem em relevo no canto de baixo, passando por cima da dobra */
+.folhagem {
   position: absolute;
-  inset: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(40, 50, 30, 0.14), 0 0 0 1px rgba(40, 50, 30, 0.1);
+  right: -34px;
+  bottom: -46px;
+  width: 230px;
+  height: 230px;
+  opacity: 0.45;
   pointer-events: none;
   transition: opacity 0.3s;
 }
-.cartao-ramo {
-  position: absolute;
-  width: 92px;
-  height: 170px;
-  opacity: 0.55;
-  pointer-events: none;
-  transition: opacity 0.3s;
-}
-.cartao-ramo svg { width: 100%; height: 100%; overflow: visible; }
-.cartao-ramo-a { top: 22px; left: 10px; rotate: 24deg; }
-.cartao-ramo-b { bottom: 22px; right: 10px; rotate: 204deg; }
+.folhagem svg { position: absolute; overflow: visible; }
+.folha-a { width: 96px; height: 176px; right: 92px; bottom: 6px; rotate: 196deg; }
+.folha-b { width: 112px; height: 205px; right: 20px; bottom: -6px; rotate: 214deg; }
+.folha-c { width: 76px; height: 140px; right: 128px; bottom: -18px; rotate: 176deg; }
 
 .cartao-topo, .cartao-base {
   position: relative;
@@ -183,13 +192,12 @@ button { cursor: pointer; }
   transition: opacity 0.3s;
 }
 .capa-fechada-super,
-.capa-fechada-dica,
 .capa-fechada-data {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.32em;
-  color: rgba(255, 253, 248, 0.9);
+  color: rgba(255, 253, 248, 0.82);
   text-shadow: var(--sombra-texto);
 }
 .capa-fechada-super { animation: chega 0.9s var(--suave) 0.1s both; }
@@ -220,21 +228,26 @@ button { cursor: pointer; }
 .capa-fechada-para:empty { display: none; }
 .capa-fechada-data { animation: chega 0.9s var(--suave) 0.35s both; }
 .capa-fechada-dica {
-  margin-top: 10px;
-  color: rgba(255, 253, 248, 0.75);
-  animation: pisca 2.6s ease-in-out infinite;
+  margin-bottom: 14px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: rgba(255, 253, 248, 0.88);
+  text-shadow: var(--sombra-texto);
+  animation: pisca 2.8s ease-in-out infinite;
 }
 @keyframes pisca {
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
 
-/* o lacre: cera desenhada, com borda irregular, relevo e monograma gravado */
+/* o lacre: cera dourada desenhada em canvas (lacre.webp, com grão, espessura
+   e sombra), e o monograma gravado por cima em texto */
 .selo-botao {
   position: relative;
   z-index: 2;
-  width: 150px;
-  height: 150px;
+  width: 170px;
+  height: 170px;
   border: 0;
   padding: 0;
   background: none;
@@ -246,20 +259,29 @@ button { cursor: pointer; }
   -webkit-tap-highlight-color: transparent;
 }
 .selo-botao:active { transform: scale(0.94); }
-.selo {
-  width: 124px;
-  height: 124px;
-  rotate: -7deg;
+.selo-img {
+  width: 170px;
+  height: 170px;
+  display: block;
+  rotate: -6deg;
+  pointer-events: none;
 }
-.selo-cera { paint-order: stroke; }
-.selo-texto, .selo-sombra {
+.selo-monograma {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -56%);
+  rotate: -6deg;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 30px;
+  font-weight: 450;
+  font-size: 2rem;
   letter-spacing: 0.02em;
+  color: #c79d42;
+  text-shadow: -1px -1px 0 rgba(60, 40, 6, 0.8), 1px 1px 0 rgba(255, 248, 220, 0.55);
+  pointer-events: none;
 }
-.selo-texto { fill: #fff2c2; fill-opacity: 0.88; }
-.selo-sombra { fill: #5c4310; fill-opacity: 0.75; }
+.selo-monograma:empty { display: none; }
 .selo-anel {
   position: absolute;
   width: 128px;
@@ -281,8 +303,7 @@ button { cursor: pointer; }
 .abrindo .cartao-fechado { box-shadow: none; animation: none; }
 .abrindo .selo-botao { animation: none; transform: scale(0.5); opacity: 0; }
 .abrindo .selo-anel { animation: none; opacity: 0; }
-.abrindo .cartao-topo, .abrindo .cartao-base,
-.abrindo .cartao-borda, .abrindo .cartao-ramo { opacity: 0; }
+.abrindo .cartao-topo, .abrindo .cartao-base, .abrindo .folhagem { opacity: 0; }
 .abrindo .capa-fechada-super, .abrindo .capa-fechada-nomes, .abrindo .capa-fechada-para,
 .abrindo .capa-fechada-data, .abrindo .capa-fechada-dica { animation: none; }
 .abrindo .porta-esq { transform: translateX(-104%); }

@@ -47,7 +47,7 @@
       </symbol>
       <!-- o mesmo ramo em relevo (tom sobre tom), para o cartão fechado -->
       <symbol id="ramo-relevo" viewBox="0 0 120 220">
-        <use href="#ramo" fill="#8d9b7a" stroke="#6f7e5f"/>
+        <use href="#ramo" fill="#c5cfb4" stroke="#dde4d0"/>
       </symbol>
     </defs>
   </svg>
@@ -74,9 +74,11 @@
     <div class="cartao-fechado">
       <span class="porta porta-esq" aria-hidden="true"></span>
       <span class="porta porta-dir" aria-hidden="true"></span>
-      <span class="cartao-borda" aria-hidden="true"></span>
-      <span class="cartao-ramo cartao-ramo-a" aria-hidden="true"><svg><use href="#ramo-relevo"/></svg></span>
-      <span class="cartao-ramo cartao-ramo-b" aria-hidden="true"><svg><use href="#ramo-relevo"/></svg></span>
+      <span class="folhagem" aria-hidden="true">
+        <svg class="folha-a"><use href="#ramo-relevo"/></svg>
+        <svg class="folha-b"><use href="#ramo-relevo"/></svg>
+        <svg class="folha-c"><use href="#ramo-relevo"/></svg>
+      </span>
 
       <div class="cartao-topo">
         <p class="capa-fechada-super">Casamento de</p>
@@ -86,32 +88,13 @@
 
       <button type="button" class="selo-botao" id="btn-abrir" aria-label="Abrir o convite">
         <span class="selo-anel" aria-hidden="true"></span>
-        <svg class="selo" viewBox="0 0 120 120" aria-hidden="true">
-          <defs>
-            <radialGradient id="cera" cx="38%" cy="30%" r="78%">
-              <stop offset="0" stop-color="#f3dd98"/>
-              <stop offset="0.42" stop-color="#d2aa52"/>
-              <stop offset="0.8" stop-color="#a87d28"/>
-              <stop offset="1" stop-color="#7a5812"/>
-            </radialGradient>
-            <radialGradient id="cera-borda" cx="50%" cy="50%" r="50%">
-              <stop offset="0.72" stop-color="#b48a30"/>
-              <stop offset="1" stop-color="#6e4f10"/>
-            </radialGradient>
-          </defs>
-          <path class="selo-cera" d="M115.7 60.0 C116.4 63.0 114.8 66.6 113.4 69.4 C111.9 72.3 108.8 74.6 107.0 77.1 C105.2 79.6 104.3 82.3 102.6 84.6 C100.9 86.9 98.6 88.7 96.8 90.9 C95.0 93.1 93.4 95.2 91.7 97.8 C90.1 100.5 89.3 104.9 87.0 106.8 C84.7 108.7 81.0 109.3 77.9 109.2 C74.7 109.0 71.1 105.9 68.1 105.9 C65.1 105.8 62.9 107.6 60.0 108.9 C57.1 110.2 53.6 113.3 50.5 113.6 C47.5 114.0 44.3 112.3 41.5 111.0 C38.6 109.6 36.1 107.5 33.7 105.5 C31.3 103.6 28.8 101.7 27.1 99.2 C25.3 96.8 24.9 93.2 23.3 90.8 C21.7 88.3 19.8 86.6 17.4 84.6 C15.0 82.6 10.3 81.2 8.8 78.6 C7.3 76.0 7.7 72.2 8.5 69.1 C9.3 66.0 13.0 62.9 13.7 60.0 C14.4 57.1 13.3 54.7 12.9 51.7 C12.5 48.7 11.0 45.2 11.2 42.2 C11.4 39.2 13.0 36.4 14.3 33.6 C15.5 30.8 16.7 27.6 18.7 25.3 C20.7 23.0 23.3 20.8 26.2 19.7 C29.0 18.5 33.2 19.5 36.0 18.4 C38.8 17.4 40.6 15.5 43.0 13.3 C45.4 11.2 47.5 6.5 50.4 5.4 C53.2 4.4 57.0 5.6 60.0 6.9 C63.0 8.2 65.5 11.8 68.3 13.2 C71.0 14.6 73.6 14.4 76.3 15.1 C79.1 15.8 82.0 16.2 84.7 17.2 C87.4 18.2 89.8 19.8 92.6 21.1 C95.4 22.4 99.3 23.1 101.5 25.2 C103.6 27.3 105.2 30.5 105.7 33.6 C106.3 36.7 104.1 40.8 104.7 43.7 C105.2 46.7 107.1 48.7 109.0 51.4 C110.8 54.1 115.0 57.0 115.7 60.0 Z" fill="url(#cera)" stroke="url(#cera-borda)" stroke-width="1.6"/>
-          <circle cx="60" cy="61" r="37" fill="none" stroke="#6e4f10" stroke-opacity="0.5" stroke-width="1.4"/>
-          <circle cx="60" cy="60" r="37" fill="none" stroke="#fff4c8" stroke-opacity="0.55" stroke-width="1"/>
-          <circle cx="60" cy="61" r="32" fill="none" stroke="#6e4f10" stroke-opacity="0.22" stroke-width="0.8"/>
-          <text class="selo-sombra" x="60" y="69" text-anchor="middle">R&amp;L</text>
-          <text class="selo-texto" id="env-selo" x="60" y="68" text-anchor="middle">R&amp;L</text>
-          <ellipse cx="42" cy="34" rx="15" ry="7" fill="#fff8dc" fill-opacity="0.32" transform="rotate(-28 42 34)"/>
-        </svg>
+        <img class="selo-img" src="lacre.webp" alt="" width="520" height="520">
+        <span class="selo-monograma" id="env-selo"></span>
       </button>
 
       <div class="cartao-base">
-        <p class="capa-fechada-data" id="env-data"></p>
         <p class="capa-fechada-dica">Toque no lacre para abrir</p>
+        <p class="capa-fechada-data" id="env-data"></p>
       </div>
     </div>
   </div>
