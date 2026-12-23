@@ -287,7 +287,12 @@ button { cursor: pointer; }
     linear-gradient(180deg, #ebe1cb, #e1d6bb);
 }
 .env-aba-dentro {
-  background: var(--forro), linear-gradient(180deg, #e4d9bf, #eadfc5);
+  /* a face de dentro é virada pelo próprio centro; para, depois do giro da
+     aba pelo vinco, ficar presa no vinco com a ponta para cima, o
+     triângulo dela começa com a ponta para cima */
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
+  border-radius: 0 0 5px 5px;
+  background: var(--forro), linear-gradient(0deg, #e4d9bf, #eadfc5);
   transform: rotateX(180deg);
 }
 
