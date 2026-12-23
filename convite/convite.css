@@ -141,7 +141,9 @@ button { cursor: pointer; }
   padding: 0;
   background: none;
   cursor: pointer;
-  transform-style: preserve-3d;
+  /* a perspectiva fica aqui, só para a aba girar; o envelope em si não é
+     3D, senão alguns celulares embaralham a ordem das peças */
+  perspective: 900px;
   rotate: -1.5deg; /* pousado na mesa, não alinhado na régua */
   animation: chega 0.9s var(--suave) both, flutua 5s ease-in-out 0.9s infinite;
   transition: transform 0.5s var(--suave);
@@ -180,7 +182,7 @@ button { cursor: pointer; }
   justify-content: center;
   gap: 3px;
   padding: 14px 12px;
-  transition: transform 0.95s var(--suave) 0.55s;
+  transition: transform 1s var(--suave) 0.45s;
 }
 .env-carta-ramo { width: 26px; height: 48px; margin-bottom: 4px; opacity: 0.85; }
 .env-carta small {
@@ -337,17 +339,39 @@ button { cursor: pointer; }
 }
 .env-ramo svg { width: 100%; height: 100%; overflow: visible; }
 
-/* abrindo: aba gira mostrando o forro, lacre e raminho saem, o cartão sobe;
-   depois tudo se afasta. As animações dos textos e do envelope saem antes,
-   senão elas vencem a transição de opacidade e transform. */
+/* Abertura em três tempos:
+   1. abrindo — a aba gira mostrando o forro, lacre e raminho saem, e o
+      cartão sobe até sair inteiro do bolso;
+   2. carta-fora — o cartão vem para a frente e cresce, enquanto o
+      envelope desce e some;
+   3. saindo — a tela esmaece e a página já está por baixo.
+   As animações dos textos e do envelope saem antes, senão elas vencem a
+   transição de opacidade e transform. */
+.abrindo .envelope { animation: none; }
 .abrindo .env-aba { transform: rotateX(-180deg); z-index: 0; }
 .abrindo .env-selo { transform: scale(0.4); opacity: 0; }
 .abrindo .env-ramo { transform: translate(-34px, 26px); opacity: 0; }
-.abrindo .env-carta { transform: translateY(-66%); }
+.abrindo .env-carta { transform: translateY(-98%); }
 .abrindo .envelope-dica,
 .abrindo .envelope-super { animation: none; opacity: 0; }
+
+.carta-fora .env-carta {
+  z-index: 10;
+  transform: translateY(-34%) scale(1.16);
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--gold-line), 0 24px 50px rgba(47, 58, 42, 0.22);
+  transition: transform 0.6s var(--suave), box-shadow 0.6s;
+}
+.carta-fora .env-verso,
+.carta-fora .env-lado,
+.carta-fora .env-fundo,
+.carta-fora .env-aba,
+.carta-fora .env-para {
+  opacity: 0;
+  translate: 0 44px;
+  transition: opacity 0.4s ease, translate 0.55s var(--suave);
+}
+
 .saindo { opacity: 0; pointer-events: none; }
-.saindo .envelope { animation: none; transform: translateY(-40px) scale(1.1); }
 
 /* ---------- capa ---------- */
 

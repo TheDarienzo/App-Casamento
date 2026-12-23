@@ -281,14 +281,15 @@
       pagina.hidden = false;
       return;
     }
+    // 1) aba abre e o cartão sai inteiro; 2) o cartão vem para a frente e o
+    // envelope some; 3) a tela esmaece sobre a página, que chega em cascata
     tela.classList.add("abrindo");
-    // a aba sobe e o cartão sai; então o envelope se afasta e a página
-    // já aparece por baixo, com a capa chegando em cascata
+    setTimeout(() => tela.classList.add("carta-fora"), 1450);
     setTimeout(() => {
       pagina.hidden = false;
       tela.classList.add("saindo");
-    }, 1500);
-    setTimeout(() => { tela.hidden = true; }, 2050);
+    }, 2050);
+    setTimeout(() => { tela.hidden = true; }, 2600);
   }
   $("#btn-abrir").addEventListener("click", abrirEnvelope);
   $("#envelope").addEventListener("click", abrirEnvelope);
