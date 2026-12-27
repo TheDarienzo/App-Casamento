@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const VERSAO_APP = "41";
+  const VERSAO_APP = "42";
   const STORAGE_KEY = "nosso-casamento-v1";
   const CASAL_KEY = "nosso-casamento-casal";
   // bilhete de sessão assinado pelo servidor (substitui guardar o código do casal)
@@ -52,6 +52,7 @@
   let buscaNotas = "";
   let notaEditando = "";
   let membrosCasal = [];
+  let semEmailCasal = []; // membros do casal ainda sem e-mail de recuperação
   let editandoId = "";  // item aberto para edição (qualquer lista)
   const busca = { convidados: "", checklist: "", padrinhos: "", presentes: "", fornecedores: "" };
 
@@ -2047,22 +2048,66 @@
       .join("");
     // só avisa quando temos certeza de que a lista veio do servidor
     $("#aviso-sozinho").hidden = membrosCasal.length !== 1;
+
+    // o par sem e-mail de recuperação: quem está aqui pode cadastrar por ele(a)
+    const semEmail = semEmailCasal.filter((m) => m !== usuarioLogado && membrosCasal.includes(m));
+    const caixa = $("#par-sem-email");
+    caixa.hidden = semEmail.length === 0;
+    caixa.innerHTML = semEmail
+      .map((m) => `
+        <div class="par-sem-email-item" data-usuario="${escapeHtml(m)}">
+          <p class="card-text"><b>${escapeHtml(m)}</b> ainda não tem e-mail de recuperação: se esquecer a senha, não há para onde mandar o link. Cadastre aqui o e-mail dele(a):</p>
+          <div class="form-row">
+            <input type="email" placeholder="email@dele.ou.dela" autocomplete="off" autocapitalize="none" maxlength="120" aria-label="E-mail de ${escapeHtml(m)}">
+            <button class="btn-secondary btn-estreito" type="button">Salvar</button>
+          </div>
+          <p class="login-erro" role="alert"></p>
+        </div>`)
+      .join("");
+  }
+
+  function guardarMembros(r) {
+    membrosCasal = Array.isArray(r.membros) ? r.membros : [];
+    semEmailCasal = Array.isArray(r.semEmail) ? r.semEmail : [];
   }
 
   async function buscarMembros() {
     if (!temSessao()) {
       membrosCasal = [];
+      semEmailCasal = [];
       renderConta();
       return;
     }
     try {
-      const r = await api({ op: "membros", ...credencial() });
-      membrosCasal = Array.isArray(r.membros) ? r.membros : [];
+      guardarMembros(await api({ op: "membros", ...credencial() }));
     } catch {
       membrosCasal = [];
+      semEmailCasal = [];
     }
     renderConta();
   }
+
+  // cadastra o e-mail do par que ainda não tem (a API só deixa nesse caso)
+  $("#par-sem-email").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const item = btn.closest(".par-sem-email-item");
+    const alvo = item.dataset.usuario;
+    const email = item.querySelector("input").value.trim();
+    const erro = item.querySelector(".login-erro");
+    erro.textContent = "";
+    if (!email) { erro.textContent = "Digite o e-mail dele(a)."; return; }
+    btn.disabled = true;
+    try {
+      await api({ op: "definir_email_do_par", alvo, email, ...credencial() });
+      semEmailCasal = semEmailCasal.filter((m) => m !== alvo);
+      renderConta();
+      toast(`E-mail de ${alvo} cadastrado 📬 Agora o "esqueci minha senha" funciona para ele(a).`);
+    } catch (err) {
+      erro.textContent = mensagemDeErro(err, "Não foi possível salvar agora.");
+      btn.disabled = false;
+    }
+  });
 
   $("#btn-juntar").addEventListener("click", async () => {
     const codigo = $("#juntar-codigo").value.trim();
@@ -2076,7 +2121,7 @@
     btn.disabled = true;
     try {
       const r = await api({ op: "juntar", usuario: usuarioLogado, senha, casal: codigo });
-      membrosCasal = Array.isArray(r.membros) ? r.membros : [];
+      guardarMembros(r);
       await entrarComCasal(r.casal, r.token || "");
       renderConta();
       $("#juntar-codigo").value = "";
@@ -2323,7 +2368,7 @@
         const r = await api({ op: "login", usuario, senha, turnstile });
         usuarioLogado = usuario.toLowerCase();
         try { localStorage.setItem(LOGIN_KEY, usuarioLogado); } catch {}
-        membrosCasal = Array.isArray(r.membros) ? r.membros : [];
+        guardarMembros(r);
         $("#conta-email").value = r.email || "";
         await entrarComCasal(r.casal);
         renderConta();
@@ -2419,6 +2464,7 @@
         try { localStorage.removeItem(LOGIN_KEY); } catch {}
         guardarCasal("", "");
         membrosCasal = [];
+        semEmailCasal = [];
         renderConta();
         $("#login-usuario").value = r.usuario || "";
         $("#login-senha").value = "";
@@ -2478,6 +2524,7 @@
     guardarCasal("", "");
     ultimoAtualizadoEm = null;
     membrosCasal = [];
+    semEmailCasal = [];
     editandoId = "";
     renderConta();
     $("#conta-email").value = "";

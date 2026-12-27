@@ -141,6 +141,12 @@ async function membros(casal) {
   return Array.isArray(lista) ? lista : [];
 }
 
+// quem do casal ainda está sem e-mail de recuperação (o par pode cadastrar)
+async function semEmail(casal) {
+  const lista = await rpc("usuarios_sem_email", casal);
+  return Array.isArray(lista) ? lista : [];
+}
+
 // ---------- Turnstile e e-mail ----------
 
 async function turnstileOk(token, ip) {
@@ -474,7 +480,7 @@ async function tratar(req, res) {
       }
       if (r?.erro) return json({ erro: "usuário ou senha incorretos" }, 401);
       const conta = await rpc("minha_conta", String(r.usuario));
-      return json({ ...r, email: conta?.email || "", membros: await membros(String(r.casal)) });
+      return json({ ...r, email: conta?.email || "", membros: await membros(String(r.casal)), semEmail: await semEmail(String(r.casal)) });
     }
 
     if (op === "criar_conta") {
@@ -509,7 +515,7 @@ async function tratar(req, res) {
       if (r?.erro === "muitas_tentativas") return json({ erro: "muitas tentativas; espere alguns minutos" }, 429);
       if (r?.erro === "casal_invalido") return json({ erro: "código do casal não encontrado" }, 404);
       if (r?.erro) return json({ erro: "senha incorreta" }, 401);
-      return json({ ...r, membros: await membros(String(r.casal)) });
+      return json({ ...r, membros: await membros(String(r.casal)), semEmail: await semEmail(String(r.casal)) });
     }
 
     if (op === "trocar_senha") {
@@ -596,7 +602,20 @@ async function tratar(req, res) {
     if (sess.erro) return json({ erro: sess.erro }, sess.status);
     const renovado = sess.token ? { token: sess.token } : {};
 
-    if (op === "membros") return json({ membros: await membros(sess.casal), ...renovado });
+    if (op === "membros") return json({ membros: await membros(sess.casal), semEmail: await semEmail(sess.casal), ...renovado });
+
+    // o par cadastra o e-mail de recuperação de quem ainda não tem (uma vez);
+    // trocar um e-mail que já existe é só pela própria conta (definir_email)
+    if (op === "definir_email_do_par") {
+      if (!sess.usuario) return json({ erro: "entre de novo para continuar" }, 401);
+      const alvo = String(corpo.alvo ?? "").trim().slice(0, 80);
+      const r = await rpc("definir_email_do_par", sess.usuario, alvo, String(corpo.email ?? "").trim().slice(0, 120));
+      if (r?.erro === "email_invalido") return json({ erro: "e-mail inválido" }, 400);
+      if (r?.erro === "email_existe") return json({ erro: "esse e-mail já está em outra conta" }, 409);
+      if (r?.erro === "ja_tem_email") return json({ erro: "essa conta já tem e-mail; só o dono dela pode trocar" }, 409);
+      if (r?.erro) return json({ erro: "esse usuário não está neste casamento" }, 404);
+      return json({ ok: true, usuario: r.usuario, email: r.email, ...renovado });
+    }
 
     if (op === "minha_conta") {
       const conta = sess.usuario ? await rpc("minha_conta", sess.usuario) : null;

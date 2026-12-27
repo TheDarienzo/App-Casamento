@@ -82,6 +82,33 @@ checa("e-mail novo gravado no servidor", conta.email === email2, JSON.stringify(
 const repetido = await chamar({ op: "criar_conta", usuario: usuario + "b", senha: "senha-forte-123", email: email2 });
 checa("outra conta não pode usar o mesmo e-mail (409)", repetido.status === 409, String(repetido.status));
 
+console.log("\n2b) o par cadastra o e-mail de quem ainda não tem");
+const codigoCasal = await p.$eval("#conta-codigo", (i) => i.value);
+const par = usuario + "par";
+const emailPar = par + "@exemplo.com.br";
+const criadoPar = await (await chamar({ op: "criar_conta", usuario: par, senha: "senha-do-par-123", casal: codigoCasal })).json();
+checa("conta do par criada no mesmo casamento, sem e-mail", criadoPar.casal === codigoCasal, JSON.stringify(criadoPar));
+const semLink = await (await chamar({ op: "pedir_recuperacao", identificacao: par })).json();
+checa("sem e-mail, o par não recebe link de recuperação", semLink.ok === true && !semLink.linkDebug, JSON.stringify(semLink));
+await abrir(APP); // reabre: a lista de membros vem do servidor ao iniciar
+await p.waitForFunction(() => document.querySelector("#login-screen").hidden, null, { timeout: 8000 }).catch(() => {});
+await p.click("#btn-config");
+await p.waitForFunction(() => !document.querySelector("#par-sem-email").hidden, null, { timeout: 5000 }).catch(() => {});
+checa("Conta avisa que o par está sem e-mail", await p.$eval("#par-sem-email", (e, u) => !e.hidden && e.textContent.includes(u), par));
+await p.fill("#par-sem-email input", emailPar);
+await p.click("#par-sem-email button");
+await p.waitForFunction(() => document.querySelector("#par-sem-email").hidden, null, { timeout: 5000 }).catch(() => {});
+checa("aviso some depois de salvar", await p.$eval("#par-sem-email", (e) => e.hidden), await p.$eval("#par-sem-email", (e) => e.textContent.trim()));
+const contaPar = await (await chamar({ op: "login", usuario: par, senha: "senha-do-par-123" })).json();
+checa("e-mail do par gravado no servidor", contaPar.email === emailPar, JSON.stringify(contaPar));
+const bilhete2 = await p.evaluate(() => localStorage.getItem("nosso-casamento-token"));
+const deNovo = await chamar({ op: "definir_email_do_par", alvo: par, email: "outro-" + emailPar, token: bilhete2, versao: "34" });
+checa("quem já tem e-mail só troca pela própria conta (409)", deNovo.status === 409, String(deNovo.status));
+const proprio = await chamar({ op: "definir_email_do_par", alvo: usuario, email: "eu-" + emailPar, token: bilhete2, versao: "34" });
+checa("não serve para a própria conta (404)", proprio.status === 404, String(proprio.status));
+const comLink = await (await chamar({ op: "pedir_recuperacao", identificacao: par })).json();
+checa("agora o par recebe o link de recuperação", String(comLink.linkDebug || "").includes("#recuperar="), JSON.stringify(comLink));
+
 console.log("\n3) sair e pedir recuperação");
 await p.click("#btn-sair-conta");
 await p.waitForFunction(() => !document.querySelector("#login-screen").hidden, null, { timeout: 5000 }).catch(() => {});

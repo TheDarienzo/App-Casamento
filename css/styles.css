@@ -1890,6 +1890,18 @@ html[data-transicao="painel"]::view-transition-new(painel-login) {
 }
 .membro-chip.eu { border-color: var(--gold-soft); background: #f7eccd; color: var(--ink); }
 
+/* o par sem e-mail de recuperação: aviso com o campo para cadastrar por ele(a) */
+.par-sem-email {
+  background: var(--ivory);
+  border: 1px solid rgba(179, 137, 46, 0.3);
+  border-radius: 12px;
+  padding: 11px 13px 6px;
+  margin-bottom: 12px;
+}
+.par-sem-email .card-text { margin: 0 0 8px; font-size: 0.84rem; line-height: 1.5; }
+.par-sem-email .form-row { margin-bottom: 4px; }
+.par-sem-email .login-erro:empty { display: none; }
+
 .aviso-sozinho {
   background: var(--rose-soft);
   border: 1px solid rgba(201, 138, 128, 0.5);

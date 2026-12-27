@@ -159,6 +159,13 @@ estado e a base — só os cadastros que este aparelho mudou.
   manda o link `APP_URL/#recuperar=<código>` pelo **Brevo** (API
   transacional, chave própria deste projeto — nunca a de outro sistema).
   `redefinir_senha` troca a senha e derruba todas as sessões.
+- **Par sem e-mail** (`api/sql/006`): quem está logado pode cadastrar o
+  e-mail de recuperação de outro membro do mesmo casamento **só enquanto a
+  conta dele(a) estiver sem e-mail** (`definir_email_do_par`; a API manda
+  `semEmail` junto com `membros`, e Configurações › Conta mostra o campo).
+  Trocar um e-mail que já existe é só pela própria conta. Foi assim que a
+  conta da Rayane ganhou e-mail em 27/12/2026, sem o endereço passar pelo
+  chat nem pelo repositório.
 - Variáveis do serviço `api` no Railway: `DATABASE_URL`, `PORT`,
   `ADMIN_TOKEN`, `TURNSTILE_SECRET_KEY`, `BREVO_API_KEY`, `MAIL_FROM`
   (remetente validado no Brevo), `MAIL_FROM_NAME`, `APP_URL`. Sem
